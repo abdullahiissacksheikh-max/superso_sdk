@@ -1,0 +1,36 @@
+{
+  "name": "supersosdk",
+  "version": "0.5.2",
+  "description": "Official unified TypeScript SDK for Superso Core (Auth, Database, Storage, Realtime, Media, Notifications, Payment, AI).",
+  "main": "dist/index.js",
+  "module": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "prebuild": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
+    "prepack": "npm run build",
+    "pretest": "node -e \"require('fs').rmSync('.test-build',{recursive:true,force:true})\" && tsc -p tsconfig.test.json",
+    "test": "node --test \".test-build/tests/**/*.test.js\"",
+    "postbuild": "node -e \"require('node:fs').writeFileSync('dist/package.json', JSON.stringify({type:'module'}) + '\\\\n')\""
+  },
+  "keywords": [
+    "superso",
+    "sdk",
+    "auth",
+    "backend-as-a-service"
+  ],
+  "author": "Superso",
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}

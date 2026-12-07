@@ -55,8 +55,8 @@ for (const [provider, Module] of providers) {
 test('createPkcePair returns an S256 pair in the allowed alphabet', async () => {
   const a = await createPkcePair();
   const b = await createPkcePair();
-  assert.match(a.code_verifier, /^[A-Za-z0-9._~-]{43,128}$/);
-  assert.match(a.code_challenge, /^[A-Za-z0-9_-]{43}$/);
+  assert.ok(/^[A-Za-z0-9._~-]{43,128}$/.test(a.code_verifier));
+  assert.ok(/^[A-Za-z0-9_-]{43}$/.test(a.code_challenge));
   assert.notEqual(a.code_verifier, b.code_verifier);
   const digest = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(a.code_verifier));
   const expected = btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

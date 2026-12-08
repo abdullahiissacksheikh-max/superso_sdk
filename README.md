@@ -12,7 +12,7 @@ New project API keys start with `superso_dev_` or `superso_live_`. Keys issued e
 npm install supersosdk
 ```
 
-Use one client with the versioned base URL (`https://api.superso.live/v1`) for every module, payments included. See the [changelog](CHANGELOG.md) for 0.5.3 fixes and the 0.5.4 payment additions (trusted order amounts, idempotency keys, server-only refunds).
+Use one client with the versioned base URL (`https://api.superso.live/v1`) for every module, payments included. Since 0.6.0 a base without the version segment throws `ConfigurationError`. See the [changelog](CHANGELOG.md) for the 0.6.0 breaking changes and migration notes, 0.5.3 fixes and the 0.5.4 payment additions (trusted order amounts, idempotency keys, server-only refunds).
 
 ### Auth vNext candidate migration
 
@@ -28,7 +28,14 @@ try {
 }
 ```
 
-`auth.users.*` now needs a separate project key carrying exact `users:admin` plus the matching action permission. That key belongs on a trusted server only. Existing web or mobile applications calling these methods must move those calls to a server endpoint and rotate any client-exposed administration key before the backend upgrade. A public client key remains project-scoped and permission-checked; it must not be treated as confidential.
+`auth.users.*` (`list`, `get`, `create`, `update`, `delete`, `disable`, `enable`) is allowed for either a signed-in app admin whom the project's policy for that action allows (`users.read`, `users.create`, `users.update`, `users.disable`, `users.delete`; all deny by default — e.g. a role kept in the project's own write-protected role collection), or a trusted server key (or a legacy key with exact `users:admin`) used only on your server. Never put a trusted or `users:admin` key in a web or mobile app, and never expect a public key alone to administer users. A denial is `PolicyDeniedError` (`err.policy` names the policy); acting on your own account (update/disable/delete) is 409.
+
+```typescript
+// Signed-in app admin (users.create policy) or a trusted server key:
+await superso.auth.users.create({ email: "new@example.com", fullName: "New User", metadata: { team: "ops" } });
+```
+
+The signed-in user's own devices: `superso.auth.devices.list()`, `.trust(id)`, `.untrust(id)` (access token required).
 
 ## Initialization
 
@@ -56,6 +63,7 @@ Realtime subscriptions, storage realtime, and media events derive `wss://api.sup
 | `accessToken` | no | Initial access token (JWT), sent automatically as `Authorization: Bearer <token>`. |
 | `defaultHeaders` | no | Extra headers merged into every request. |
 | `timeoutMs` | no | Per-request timeout in milliseconds. Defaults to `30000`. |
+| `allowUnversionedBaseUrl` | no | Only for a reverse proxy that adds the API version itself: accept a `baseUrl` without `/v1` and use it exactly as given. Defaults to `false` (an unversioned base throws `ConfigurationError`). |
 
 ### Token management
 
@@ -153,6 +161,26 @@ try {
   }
 }
 ```
+
+Authorization failures are typed the same way in every module (all keep `err.status` and `err.backendCode`):
+
+| Error | When | Extends |
+|---|---|---|
+| `PolicyDeniedError` | 403 `POLICY_DENIED` — the project's policy does not allow the signed-in user; `err.policy` names it (e.g. `users.create`, `notifications.send`, `database.manage`) | `PermissionError` |
+| `TrustedKeyRequiredError` | 403 `TRUSTED_KEY_REQUIRED` — the caller lacks server-side authority: listing every user's inbox needs a trusted server key; payment refund/reversal/commit/cancel and Stripe capture/cancel/refund accept a trusted server key, a `payments:server` key, or a signed-in user allowed by the `payments.merchant` policy | `PermissionError` |
+| `UserTokenRequiredError` | 401 `MISSING_ACCESS_TOKEN` — sign the user in first | `AuthenticationError` |
+
+`AuthorizationErrorCodes` lists these plus `POLICY_UNAVAILABLE` (503, fail closed — retry later), `ROLE_SOURCE_NOT_PROTECTED` (422), `ROLE_SOURCE_IN_USE` (409), `FORBIDDEN_USER` (403, inbox `user_id` of another user) and `USER_ID_REQUIRED` (400).
+
+`isAuthorizationPolicyError(err)` returns `true` exactly for `PolicyDeniedError`, `TrustedKeyRequiredError`, `UserTokenRequiredError`, and any `SupersoError` whose `backendCode` is `POLICY_UNAVAILABLE` (503, a `ServerError`); it returns `false` for everything else, including plain 401/403s and `FORBIDDEN_USER`, `USER_ID_REQUIRED` and `ROLE_SOURCE_*`. The notification, storage, AI and payment modules rethrow these four unchanged; all other errors keep their module error classes.
+
+### Differences from the Flutter SDK
+
+Intentional parity difference: a plain 403 that is not one of the typed errors above (e.g. `FORBIDDEN_USER` from the inbox) is wrapped in the module's error class in JS (`InboxError`, with `status` 403 and `backendCode` `FORBIDDEN_USER`), whereas the Flutter SDK rethrows it as `PermissionError`. Check `err.status` / `err.backendCode` for portable handling.
+
+### Notification inbox ownership
+
+With a signed-in user the backend takes the inbox owner from the access token, so `user_id` is optional in every `notification.inbox` method (`list`, `count`, `readAll()`, `archiveAll()`, `deleteAll()`, …) and is sent only when you pass it. Another user's id is rejected with `FORBIDDEN_USER`. Only a trusted server key may act on an explicit `user_id` without a token or list every user's inbox (`listAll()`).
 
 ## Status
 

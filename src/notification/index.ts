@@ -16,7 +16,6 @@ export * from './templates.js';
 export * from './schedules.js';
 export * from './preferences.js';
 export * from './devices.js';
-export * from './logs.js';
 export * from './analytics.js';
 export * from './providers.js';
 export * from './queue.js';

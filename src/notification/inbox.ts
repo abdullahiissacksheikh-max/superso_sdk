@@ -25,11 +25,22 @@ import { InboxItem, InboxList } from './types.js';
  * (Admin)" / "List Inbox — User-specific"). `listAll()` maps to the explicit
  * `GET /inbox/all` variant, which never accepts a `user_id`
  * (docs/notification.md "List Inbox — All Items").
+ *
+ * Ownership (backend ARCH-08, SDK 0.6.0): with a signed-in user (access
+ * token set) the backend takes the inbox owner from the token, so `user_id`
+ * is optional everywhere and is sent only when you pass it. A `user_id` that
+ * differs from the signed-in user is rejected with 403 `FORBIDDEN_USER`
+ * (`error.backendCode`). Without a token only a trusted server key may act
+ * on an explicit `user_id`; otherwise the project's enforcement mode answers
+ * 401 `MISSING_ACCESS_TOKEN` (`UserTokenRequiredError`) or, in report-only
+ * mode, logs and continues. Non-trusted callers never get a project-wide
+ * listing: `list()` without a user answers 400 `USER_ID_REQUIRED` and
+ * `listAll()` 403 `TRUSTED_KEY_REQUIRED` (`TrustedKeyRequiredError`).
  */
 export class InboxModule implements IInboxModule {
   constructor(private readonly client: HttpClient) {}
 
-  /** `GET /inbox` (optionally `?user_id=`) — docs/notification.md "List Inbox — Project-wide" / "User-specific". */
+  /** `GET /inbox` (optionally `?user_id=`) — the signed-in user's inbox; `user_id` is sent only when given. Project-wide only for a trusted server key. */
   list(params?: InboxListParams): Promise<ApiResponse<InboxList>> {
     return withNotificationErrors(
       () => this.client.get<InboxList>('/notifications/inbox', { query: toNotificationQuery(params) }),
@@ -37,7 +48,7 @@ export class InboxModule implements IInboxModule {
     );
   }
 
-  /** `GET /inbox/all` — docs/notification.md "List Inbox — All Items". Never accepts `user_id`. */
+  /** `GET /inbox/all` — docs/notification.md "List Inbox — All Items". Never accepts `user_id`. Project-wide only for a trusted server key (otherwise 403 `TRUSTED_KEY_REQUIRED`); a signed-in user gets their own inbox. */
   listAll(params?: Omit<InboxListParams, 'user_id'>): Promise<ApiResponse<InboxList>> {
     return withNotificationErrors(
       () => this.client.get<InboxList>('/notifications/inbox/all', { query: toNotificationQuery(params) }),
@@ -69,9 +80,9 @@ export class InboxModule implements IInboxModule {
     );
   }
 
-  /** `PATCH /inbox/read-all` — docs/notification.md "Mark All as Read". `user_id` is required. */
-  readAll(userId: string): Promise<ApiResponse<InboxActionResult>> {
-    const body: InboxUserScopedRequest = { user_id: userId };
+  /** `PATCH /inbox/read-all` — docs/notification.md "Mark All as Read". `userId` is optional with a signed-in user (taken from the token); a trusted server key must pass it. */
+  readAll(userId?: string): Promise<ApiResponse<InboxActionResult>> {
+    const body: InboxUserScopedRequest = userId === undefined ? {} : { user_id: userId };
     return withNotificationErrors(
       () => this.client.patch<InboxActionResult>('/notifications/inbox/read-all', body),
       InboxError
@@ -94,9 +105,9 @@ export class InboxModule implements IInboxModule {
     );
   }
 
-  /** `PATCH /inbox/archive-all` — docs/notification.md "Archive / Restore". `user_id` is required. */
-  archiveAll(userId: string): Promise<ApiResponse<InboxActionResult>> {
-    const body: InboxUserScopedRequest = { user_id: userId };
+  /** `PATCH /inbox/archive-all` — docs/notification.md "Archive / Restore". `userId` is optional with a signed-in user (taken from the token); a trusted server key must pass it. */
+  archiveAll(userId?: string): Promise<ApiResponse<InboxActionResult>> {
+    const body: InboxUserScopedRequest = userId === undefined ? {} : { user_id: userId };
     return withNotificationErrors(
       () => this.client.patch<InboxActionResult>('/notifications/inbox/archive-all', body),
       InboxError
@@ -127,7 +138,7 @@ export class InboxModule implements IInboxModule {
     );
   }
 
-  /** `GET /inbox/count` — docs/notification.md "Inbox Counts". `user_id` is optional (project-wide when omitted). */
+  /** `GET /inbox/count` — docs/notification.md "Inbox Counts". `user_id` is optional (the signed-in user when omitted; project-wide only for trusted server keys). */
   count(params?: InboxCountParams): Promise<ApiResponse<InboxCountResult>> {
     return withNotificationErrors(
       () => this.client.get<InboxCountResult>('/notifications/inbox/count', { query: toNotificationQuery(params) }),
@@ -175,9 +186,9 @@ export class InboxModule implements IInboxModule {
     );
   }
 
-  /** `DELETE /inbox/delete-all` — docs/notification.md "Delete Inbox Item" (soft-delete all for a user). `user_id` is required. */
-  deleteAll(userId: string): Promise<ApiResponse<InboxActionResult>> {
-    const body: InboxUserScopedRequest = { user_id: userId };
+  /** `DELETE /inbox/delete-all` — docs/notification.md "Delete Inbox Item" (soft-delete all for a user). `userId` is optional with a signed-in user (taken from the token); a trusted server key must pass it. */
+  deleteAll(userId?: string): Promise<ApiResponse<InboxActionResult>> {
+    const body: InboxUserScopedRequest = userId === undefined ? {} : { user_id: userId };
     return withNotificationErrors(
       () => this.client.delete<InboxActionResult>('/notifications/inbox/delete-all', body),
       InboxError

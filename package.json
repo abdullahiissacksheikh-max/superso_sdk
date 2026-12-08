@@ -1,6 +1,6 @@
 {
   "name": "supersosdk",
-  "version": "0.5.4",
+  "version": "0.6.0",
   "description": "Official unified TypeScript SDK for Superso Core (Auth, Database, Storage, Realtime, Media, Notifications, Payment, AI).",
   "main": "dist/index.js",
   "module": "dist/index.js",

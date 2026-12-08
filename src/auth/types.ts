@@ -219,10 +219,61 @@ export interface ConfirmPhoneChangeRequest {
 
 // ── §10 User management ──────────────────────────────────────────────────
 
+/**
+ * `POST /users` body (0.6.0, backend ARCH-08 `users.create`). At least one of
+ * `email` or `phone` is required (else 422 `CONTACT_REQUIRED`). Without a
+ * `password` the user signs in through OTP or password-reset flows. Role,
+ * verification flags and provider identities cannot be set here.
+ */
+export interface CreateUserRequest {
+  email?: string;
+  phone?: string;
+  /** Sent as `full_name`. */
+  fullName?: string;
+  password?: string;
+  metadata?: Record<string, unknown>;
+}
+
 export interface ListUsersQuery {
   page?: number;
   limit?: number;
   search?: string;
   provider?: 'email' | 'phone' | 'google' | 'facebook' | string;
   status?: 'active' | 'disabled' | 'unverified' | string;
+}
+
+// ── Devices (`/auth/devices*`, signed-in user) ───────────────────────────
+
+/** A device the signed-in user has signed in from (`GET /auth/devices`). */
+export interface AuthDevice {
+  id: string;
+  user_id: string;
+  project_id: string;
+  device_name: string;
+  device_type: 'desktop' | 'mobile' | 'tablet' | 'unknown' | string;
+  browser: string;
+  browser_version: string | null;
+  os: string;
+  os_version: string | null;
+  user_agent: string;
+  platform: string | null;
+  app_version: string | null;
+  sdk_version: string | null;
+  last_ip: string | null;
+  country: string | null;
+  city: string | null;
+  timezone: string | null;
+  region: string | null;
+  asn: string | null;
+  isp: string | null;
+  is_emulator: boolean;
+  trusted: boolean;
+  trusted_at: string | null;
+  fingerprint: string | null;
+  login_count: number;
+  is_new_device: boolean;
+  first_seen_at: string;
+  last_seen_at: string;
+  /** True for the device whose fingerprint matches the current request. */
+  is_current: boolean;
 }

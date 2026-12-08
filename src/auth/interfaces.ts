@@ -8,6 +8,7 @@
 
 import { ApiResponse } from '../types/index.js';
 import {
+  AuthDevice,
   AuthProfile,
   AuthTokens,
   AuthUser,
@@ -15,6 +16,7 @@ import {
   ChangePhoneRequest,
   ConfirmEmailChangeRequest,
   ConfirmPhoneChangeRequest,
+  CreateUserRequest,
   DisabledUserResult,
   ForgotPasswordOptions,
   ListUsersQuery,
@@ -93,6 +95,14 @@ export interface IUserModule {
   delete(id: string): Promise<ApiResponse<null>>;
   disable(userId: string): Promise<ApiResponse<DisabledUserResult>>;
   enable(userId: string): Promise<ApiResponse<DisabledUserResult>>;
+  create(body: CreateUserRequest): Promise<ApiResponse<AuthUser>>;
+}
+
+/** Devices of the signed-in user, exposed at `superso.auth.devices`. */
+export interface IAuthDevicesModule {
+  list(): Promise<ApiResponse<AuthDevice[]>>;
+  trust(deviceId: string): Promise<ApiResponse<null>>;
+  untrust(deviceId: string): Promise<ApiResponse<null>>;
 }
 
 /** Token accessors exposed at `superso.auth.tokens`. Delegates entirely to

@@ -14,6 +14,7 @@ export * from './pkce.js';
 export * from './google.js';
 export * from './facebook.js';
 export * from './user.js';
+export * from './devices.js';
 export * from './tokens.js';
 export * from './otp.js';
 export * from './types.js';

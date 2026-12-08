@@ -9,8 +9,20 @@
 import { ConfigurationError } from '../errors/SupersoError.js';
 
 export interface SupersoConfigOptions {
-  /** Versioned API base URL, e.g. "https://api.superso.live/v1". Local and custom bases are supported. */
+  /**
+   * Versioned API base URL, e.g. "https://api.superso.live/v1". Local and
+   * custom bases are supported; the last path segment must be the API
+   * version (`/v1`). Since 0.6.0 an unversioned base throws
+   * `ConfigurationError`.
+   */
   baseUrl: string;
+  /**
+   * Opt-out for a reverse proxy that adds the API version itself (e.g.
+   * `https://example.com/superso` → upstream `/v1`). When `true`, a base
+   * without a version segment is accepted and used exactly as given; no
+   * `/v1` is added anywhere. Defaults to `false`.
+   */
+  allowUnversionedBaseUrl?: boolean;
   /** Project/application API key, sent as `x-api-key` on every request. */
   apiKey?: string;
   /** Optional initial access token (JWT), sent as `Authorization: Bearer`. */
@@ -40,11 +52,10 @@ export class SupersoConfig {
     const normalized = normalizeBaseUrl(String(options.baseUrl));
     this._baseUrl = normalized.url;
     this._versioned = normalized.versioned;
-    if (!this._versioned) {
-      warnOnce(
-        `Superso: baseUrl "${this._baseUrl}" has no API version segment. ` +
-          'Use the versioned base, e.g. "https://api.superso.live/v1". ' +
-          'Unversioned bases are deprecated and will be rejected in 0.6.0.'
+    if (!this._versioned && options.allowUnversionedBaseUrl !== true) {
+      throw new ConfigurationError(
+        'Superso: baseUrl must include the API version, e.g. https://api.superso.live/v1 ' +
+          `(got "${this._baseUrl}"). For a proxy that adds the version itself, set allowUnversionedBaseUrl: true.`
       );
     }
     this._apiKey = options.apiKey;
@@ -117,12 +128,6 @@ export class SupersoConfig {
     if (/^\/v\d+(\/|$)/.test(cleanPath) || cleanPath.includes('//')) {
       throw new ConfigurationError(`Superso internal error: endpoint path "${cleanPath}" must be relative to the versioned baseUrl.`);
     }
-    // 0.5.2 compatibility: the payment module used absolute /v1 paths, so
-    // apps that configured an unversioned origin for payments got working
-    // payment URLs. Keep exactly those wire URLs for unversioned bases.
-    if (!this._versioned && /^\/(payment|stripe)(\/|$)/.test(cleanPath)) {
-      return `${this._baseUrl}/v1${cleanPath}`;
-    }
     return `${this._baseUrl}${cleanPath}`;
   }
 
@@ -130,13 +135,6 @@ export class SupersoConfig {
   get isVersioned(): boolean {
     return this._versioned;
   }
-}
-
-const warned = new Set<string>();
-function warnOnce(message: string): void {
-  if (warned.has(message)) return;
-  warned.add(message);
-  if (typeof console !== 'undefined' && typeof console.warn === 'function') console.warn(message);
 }
 
 /**

@@ -2,6 +2,33 @@
 
 All notable changes to `supersosdk` are documented in this file.
 
+## 0.6.0
+
+Minor release with breaking changes for misconfigured apps and removed no-op methods (ARCH-10, with backend ARCH-08). Requires a backend with ARCH-08 deployed for `auth.users.create()`, the typed policy errors and token-bound inbox behaviour.
+
+### Breaking changes and migration
+
+- **Strict base URL:** a `baseUrl` without an API version segment (e.g. `https://api.superso.live`) now throws `ConfigurationError` at construction (`baseUrl must include the API version, e.g. https://api.superso.live/v1`). The 0.5.3 warning and the payment-only `/v1` compatibility for unversioned bases are removed. *Migration:* use one client with `https://api.superso.live/v1` (or `http://localhost:8080/v1`); delete any second, payment-only client. A reverse proxy that adds the version itself can set `allowUnversionedBaseUrl: true`; its base is then used exactly as given (no `/v1` is added anywhere).
+- **Removed dashboard-only methods:** `notification.queue.get()`, `.statistics()`, `.worker()`, `.history()`, `notification.logs()` and the `LogsModule` / `ILogsModule` exports. They never had an SDK route and rejected with `UnsupportedOperationError` since 0.5.3. *Migration:* delete the calls; use the dashboard. `queue.list()` and `queue.cancel()` remain.
+- **Notification error types:** a `PolicyDeniedError`, `TrustedKeyRequiredError`, `UserTokenRequiredError` or 503 `POLICY_UNAVAILABLE` from a notification, storage, AI or payment call is no longer re-wrapped in the module's own error class (e.g. `InboxError`, `AIProviderError`, `PaymentGatewayError`). *Migration:* catch `PermissionError` / `AuthenticationError` / `ServerError` (or the new classes) or check `err.backendCode`; other errors keep their module classes.
+
+- **Error names:** the new typed errors report `err.name` as `PolicyDeniedError`, `TrustedKeyRequiredError` or `UserTokenRequiredError` (was `PermissionError` / `AuthenticationError` for the same responses). `instanceof PermissionError` / `AuthenticationError` still match. *Migration:* code that compares `err.name` should use `instanceof` or `err.backendCode`.
+- **Backend behaviour (since backend 20b7625), independent of the SDK version:** SDK collection rename/delete need the project's `database.manage` policy or a trusted server key. Once a project is enforced (new projects are; existing projects start report-only, per service), key-only notification send, storage writes/management and AI chat are denied; `storage.write` and `ai.chat` default to "signed-in user". The notification inbox user is taken from the access token.
+
+### Added
+
+- `auth.users.create({ email?, phone?, fullName?, password?, metadata? })` → `POST /v1/users`. At least one of `email`/`phone` (checked before any request). Allowed for a signed-in app admin whom the project's `users.create` policy allows, or a trusted server key on your server — never a public key in a client app.
+- `auth.devices.list()`, `.trust(id)`, `.untrust(id)` → `/v1/auth/devices*` for the signed-in user (type `AuthDevice`).
+- Typed authorization errors mapped centrally by the shared HTTP client, so every module throws them: `PolicyDeniedError` (403 `POLICY_DENIED`, `err.policy` from `error.details.policy`), `TrustedKeyRequiredError` (403 `TRUSTED_KEY_REQUIRED`), `UserTokenRequiredError` (401 `MISSING_ACCESS_TOKEN`). They extend `PermissionError` / `AuthenticationError`, keep `status`, `code` and `backendCode`, so existing `instanceof` checks keep working. `isAuthorizationPolicyError()` returns `true` exactly for those three classes and any error whose `backendCode` is `POLICY_UNAVAILABLE` (503).
+- `AuthorizationErrorCodes`: `POLICY_DENIED`, `TRUSTED_KEY_REQUIRED`, `MISSING_ACCESS_TOKEN`, `POLICY_UNAVAILABLE`, `ROLE_SOURCE_NOT_PROTECTED`, `ROLE_SOURCE_IN_USE`, `FORBIDDEN_USER`, `USER_ID_REQUIRED`.
+
+### Changed
+
+- **Notification inbox:** with a signed-in user the backend takes the inbox user from the token. `inbox.readAll()`, `archiveAll()` and `deleteAll()` take an optional `userId` (sent only when given; `InboxUserScopedRequest.user_id` is optional); list/count/categories/history/search already sent `user_id` only when given. A different `user_id` is rejected with 403 `FORBIDDEN_USER`; non-trusted callers never get a project-wide listing (`USER_ID_REQUIRED`, or `TRUSTED_KEY_REQUIRED` for `listAll()`).
+- `auth.users.*` documentation: a signed-in user allowed by the project's `users.*` policy, or a trusted / `users:admin` key on a server.
+- Payments (unchanged from 0.5.4): a signed-in user only sees and acts on their own transactions; use `order: { collection, docId }` for server-trusted amounts. Refund/reversal/commit/cancel and Stripe capture/cancel/refund accept a trusted server key, a `payments:server` key, or a signed-in user allowed by the project's `payments.merchant` policy (otherwise `TrustedKeyRequiredError`).
+- Intentional difference from the Flutter SDK: plain 403s such as `FORBIDDEN_USER` stay wrapped in the module error (`InboxError`) in JS; Flutter rethrows `PermissionError`.
+
 ## 0.5.4
 
 Backward-compatible additions for the backend payment hardening (ARCH-07). Requires a backend with ARCH-07 deployed; against an older backend the new fields and header are ignored.

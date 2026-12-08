@@ -115,9 +115,9 @@ export interface InboxSearchParams {
   offset?: number;
 }
 
-/** Body required by `PATCH /inbox/read-all`, `/archive-all`, and `DELETE /inbox/delete-all` (`user_id` required). */
+/** Body of `PATCH /inbox/read-all`, `/archive-all`, and `DELETE /inbox/delete-all`. `user_id` is optional with a signed-in user (the backend takes it from the token, 403 `FORBIDDEN_USER` if it differs); required for a trusted server key. */
 export interface InboxUserScopedRequest {
-  user_id: string;
+  user_id?: string;
 }
 
 // ── Templates ─────────────────────────────────────────────────────────────

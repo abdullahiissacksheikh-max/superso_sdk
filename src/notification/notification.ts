@@ -6,7 +6,6 @@ import { NotificationBroadcastModule } from './broadcast.js';
 import { DevicesModule } from './devices.js';
 import { NotificationEventsModule } from './events.js';
 import { InboxModule } from './inbox.js';
-import { LogsModule } from './logs.js';
 import { PreferencesModule } from './preferences.js';
 import { ProvidersModule } from './providers.js';
 import { QueueModule } from './queue.js';
@@ -20,7 +19,6 @@ import {
   EventTemplateMappingInput,
   EventUpdateRequest,
   NotificationSendRequest,
-  QueueListParams,
   TriggerRequest,
 } from './requests.js';
 import {
@@ -34,7 +32,7 @@ import { SchedulesModule } from './schedules.js';
 import { SendModule } from './send.js';
 import { TemplatesModule } from './templates.js';
 import { TriggerModule } from './trigger.js';
-import { Analytics, EventTemplateMapping, NotificationEvent, NotificationLog, NotificationPage } from './types.js';
+import { Analytics, EventTemplateMapping, NotificationEvent, NotificationPage } from './types.js';
 
 /**
  * NotificationModule is the composition root for every endpoint documented
@@ -46,7 +44,6 @@ import { Analytics, EventTemplateMapping, NotificationEvent, NotificationLog, No
  *   superso.notification.send(request)
  *   superso.notification.broadcast(request)
  *   superso.notification.trigger(request) / .triggerEvent(request)
- *   superso.notification.logs()
  *   superso.notification.analytics()
  *
  *   superso.notification.createEvent() / .updateEvent() / .deleteEvent() /
@@ -59,7 +56,7 @@ import { Analytics, EventTemplateMapping, NotificationEvent, NotificationLog, No
  *   superso.notification.preferences.get() / .update()
  *   superso.notification.devices.register() / .unregister()
  *   superso.notification.schedules.list() / .create() / .update() / .delete()
- *   superso.notification.queue.list() / .statistics() / .worker() / .cancel()
+ *   superso.notification.queue.list() / .cancel()
  *   superso.notification.providers.list() / .status()
  *
  * Authentication is always automatic — every call is routed through the
@@ -70,7 +67,6 @@ export class NotificationModule implements SdkModule {
   private readonly sendModule: SendModule;
   private readonly broadcastModule: NotificationBroadcastModule;
   private readonly triggerModule: TriggerModule;
-  private readonly logsModule: LogsModule;
   private readonly analyticsModule: AnalyticsModule;
   private readonly eventsModule: NotificationEventsModule;
 
@@ -86,7 +82,6 @@ export class NotificationModule implements SdkModule {
     this.sendModule = new SendModule(client);
     this.broadcastModule = new NotificationBroadcastModule(client);
     this.triggerModule = new TriggerModule(client);
-    this.logsModule = new LogsModule(client);
     this.analyticsModule = new AnalyticsModule(client);
     this.eventsModule = new NotificationEventsModule(client);
 
@@ -174,19 +169,6 @@ export class NotificationModule implements SdkModule {
    */
   getEventHistory(id: string, params?: EventHistoryParams): Promise<ApiResponse<EventHistoryResult>> {
     return this.eventsModule.getHistory(id, params);
-  }
-
-  /**
-   * @deprecated Dashboard-only (no SDK route); rejects with
-   * `UnsupportedOperationError` without a request. Removed in 0.6.0.
-   *
-   * Delivery/audit history — backed by `GET /notifications/queue/history`
-   * (see logs.ts for why: docs/notification.md references a `/logs`
-   * endpoint by name but never gives it a dedicated spec, and explicitly
-   * states no additional analytics endpoints exist beyond `/analytics`).
-   */
-  logs(params?: QueueListParams): Promise<ApiResponse<NotificationPage<NotificationLog>>> {
-    return this.logsModule.list(params);
   }
 
   /** `GET /notifications/analytics` — docs/notification.md "Analytics". */

@@ -154,14 +154,135 @@ export class ServerError extends SupersoError {
 }
 
 /**
- * Maps an HTTP status code to the appropriate SupersoError subclass. This is
- * the ONLY place status→error mapping happens — used exclusively by the
- * shared HttpClient so every module gets identical error handling.
+ * Backend authorization codes (backend ARCH-08, SDK 0.6.0), read through
+ * `error.backendCode`. HTTP status in brackets.
+ *
+ * - `POLICY_DENIED` [403] the project's policy (e.g. `users.create`,
+ *   `notifications.send`, `database.manage`) does not allow the signed-in
+ *   user → `PolicyDeniedError` (`error.policy` names the policy).
+ * - `TRUSTED_KEY_REQUIRED` [403] the caller lacks the server-side authority
+ *   the operation needs → `TrustedKeyRequiredError`. Listing every user's
+ *   inbox needs a trusted server key. Payment refund/reversal/commit/cancel
+ *   and Stripe capture/cancel/refund accept a trusted server key, a key with
+ *   the `payments:server` scope, or a signed-in user allowed by the
+ *   project's `payments.merchant` policy.
+ * - `MISSING_ACCESS_TOKEN` [401] a signed-in user's access token is required
+ *   (e.g. the notification inbox in an enforced project) →
+ *   `UserTokenRequiredError`.
+ * - `POLICY_UNAVAILABLE` [503] the policy could not be evaluated; the
+ *   request was refused (fail closed). Retry later → `ServerError`.
+ * - `ROLE_SOURCE_NOT_PROTECTED` [422] a collection used as a role source must
+ *   have create/update/delete rules that are `false` or role-only.
+ * - `ROLE_SOURCE_IN_USE` [409] a role-source collection cannot be renamed or
+ *   deleted while a policy or rule references it.
+ * - `FORBIDDEN_USER` [403] a notification inbox `user_id` differs from the
+ *   signed-in user (stays the module's own error type; check `backendCode`).
+ * - `USER_ID_REQUIRED` [400] no inbox user is known (no token and no
+ *   `user_id`); project-wide inbox access is for trusted server keys only.
+ */
+export const AuthorizationErrorCodes = {
+  POLICY_DENIED: 'POLICY_DENIED',
+  TRUSTED_KEY_REQUIRED: 'TRUSTED_KEY_REQUIRED',
+  MISSING_ACCESS_TOKEN: 'MISSING_ACCESS_TOKEN',
+  POLICY_UNAVAILABLE: 'POLICY_UNAVAILABLE',
+  ROLE_SOURCE_NOT_PROTECTED: 'ROLE_SOURCE_NOT_PROTECTED',
+  ROLE_SOURCE_IN_USE: 'ROLE_SOURCE_IN_USE',
+  FORBIDDEN_USER: 'FORBIDDEN_USER',
+  USER_ID_REQUIRED: 'USER_ID_REQUIRED',
+} as const;
+
+export type AuthorizationErrorCode = (typeof AuthorizationErrorCodes)[keyof typeof AuthorizationErrorCodes];
+
+/**
+ * 403 `POLICY_DENIED`: the project's policy does not allow the signed-in
+ * user to perform this operation. A `PermissionError`, so existing
+ * `instanceof PermissionError` / `status === 403` handling keeps working.
+ */
+export class PolicyDeniedError extends PermissionError {
+  constructor(message = "This operation is not allowed by the project's policy.", details?: unknown) {
+    super(message, details);
+    this.name = 'PolicyDeniedError';
+  }
+
+  /** The denying policy's name (e.g. `users.create`), from `error.details.policy`. */
+  get policy(): string | undefined {
+    const d = envelopeError(this.details)?.details;
+    const v = d && typeof d === 'object' ? (d as Record<string, unknown>).policy : undefined;
+    return typeof v === 'string' ? v : undefined;
+  }
+}
+
+/**
+ * 403 `TRUSTED_KEY_REQUIRED`: the caller lacks the server-side authority the
+ * operation needs (a trusted server key; for payment refund/reversal/commit/
+ * cancel and Stripe capture/cancel/refund also a `payments:server` key or a
+ * signed-in user allowed by the `payments.merchant` policy). Never put a
+ * trusted or `payments:server` key in a browser or mobile app — call the
+ * operation from your own server. A `PermissionError`.
+ */
+export class TrustedKeyRequiredError extends PermissionError {
+  constructor(message = 'This operation requires a trusted server key.', details?: unknown) {
+    super(message, details);
+    this.name = 'TrustedKeyRequiredError';
+  }
+}
+
+/**
+ * 401 `MISSING_ACCESS_TOKEN`: a signed-in user's access token is required
+ * (sign the user in first). An `AuthenticationError`.
+ */
+export class UserTokenRequiredError extends AuthenticationError {
+  constructor(message = "A signed-in user's access token is required.", details?: unknown) {
+    super(message, details);
+    this.name = 'UserTokenRequiredError';
+  }
+}
+
+/**
+ * Returns `true` exactly when `err` is one of:
+ *
+ *  - a `PolicyDeniedError` (403 `POLICY_DENIED`),
+ *  - a `TrustedKeyRequiredError` (403 `TRUSTED_KEY_REQUIRED`),
+ *  - a `UserTokenRequiredError` (401 `MISSING_ACCESS_TOKEN`), or
+ *  - any `SupersoError` whose `backendCode` is `POLICY_UNAVAILABLE` (503,
+ *    thrown as `ServerError`).
+ *
+ * Every other error — including plain 401/403s and other authorization
+ * codes such as `FORBIDDEN_USER`, `USER_ID_REQUIRED`, `ROLE_SOURCE_*` —
+ * returns `false`. Module error wrappers (notification, storage, AI,
+ * payment) rethrow errors for which this is `true` unchanged instead of
+ * wrapping them in the module's own error class.
+ */
+export function isAuthorizationPolicyError(err: unknown): err is SupersoError {
+  if (err instanceof PolicyDeniedError || err instanceof TrustedKeyRequiredError || err instanceof UserTokenRequiredError) return true;
+  return err instanceof SupersoError && err.backendCode === AuthorizationErrorCodes.POLICY_UNAVAILABLE;
+}
+
+function responseBackendCode(details: unknown): string | undefined {
+  const err = envelopeError(details);
+  if (err && typeof err.code === 'string' && err.code) return err.code;
+  const flat = details && typeof details === 'object' ? (details as Record<string, unknown>).error : undefined;
+  return typeof flat === 'string' ? flat : undefined;
+}
+
+/**
+ * Maps an HTTP status code (and, for authorization failures, the backend
+ * code) to the appropriate SupersoError subclass. This is the ONLY place
+ * status→error mapping happens — used exclusively by the shared HttpClient
+ * so every module gets identical error handling.
  */
 export function errorFromResponse(status: number, message: string, details?: unknown): SupersoError {
+  const backendCode = responseBackendCode(details);
   if (status === 400 || status === 422) return new ValidationError(message, details, status);
-  if (status === 401) return new AuthenticationError(message, details);
-  if (status === 403) return new PermissionError(message, details);
+  if (status === 401) {
+    if (backendCode === AuthorizationErrorCodes.MISSING_ACCESS_TOKEN) return new UserTokenRequiredError(message, details);
+    return new AuthenticationError(message, details);
+  }
+  if (status === 403) {
+    if (backendCode === AuthorizationErrorCodes.POLICY_DENIED) return new PolicyDeniedError(message, details);
+    if (backendCode === AuthorizationErrorCodes.TRUSTED_KEY_REQUIRED) return new TrustedKeyRequiredError(message, details);
+    return new PermissionError(message, details);
+  }
   if (status === 404) return new NotFoundError(message, details);
   if (status === 409) return new ConflictError(message, details);
   if (status === 429) return new RateLimitError(message, details);

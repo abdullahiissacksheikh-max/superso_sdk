@@ -9,6 +9,7 @@ import { PhoneModule } from './phone.js';
 import { GoogleModule } from './google.js';
 import { FacebookModule } from './facebook.js';
 import { UserModule } from './user.js';
+import { AuthDevicesModule } from './devices.js';
 import { TokensModule } from './tokens.js';
 import { AuthTokens, AuthUser, LoginRequest, LoginResponse, RegisterRequest, RegisterResponse } from './types.js';
 
@@ -27,6 +28,7 @@ import { AuthTokens, AuthUser, LoginRequest, LoginResponse, RegisterRequest, Reg
  *   superso.auth.deleteAccount()         superso.auth.google.start()
  *   superso.auth.tokens.*                superso.auth.facebook.start()
  *                                        superso.auth.users.*
+ *                                        superso.auth.devices.*
  *
  * Every submodule receives only the shared HttpClient — no submodule
  * builds its own headers, base URL, or Authorization logic.
@@ -41,6 +43,7 @@ export class AuthModule implements SdkModule {
   readonly google: GoogleModule;
   readonly facebook: FacebookModule;
   readonly users: UserModule;
+  readonly devices: AuthDevicesModule;
   readonly tokens: TokensModule;
 
   constructor(readonly client: HttpClient) {
@@ -52,6 +55,7 @@ export class AuthModule implements SdkModule {
     this.google = new GoogleModule(client);
     this.facebook = new FacebookModule(client);
     this.users = new UserModule(client);
+    this.devices = new AuthDevicesModule(client);
     this.tokens = new TokensModule(client);
   }
 

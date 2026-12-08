@@ -1,4 +1,4 @@
-import { SupersoError, SupersoErrorOptions } from '../errors/index.js';
+import { isAuthorizationPolicyError, SupersoError, SupersoErrorOptions } from '../errors/index.js';
 
 /**
  * Payment-domain error hierarchy (docs/payment-gateways/waafipay.md
@@ -137,6 +137,8 @@ export async function withPaymentErrors<T>(operation: 'purchase' | 'reversal' | 
   try {
     return await fn();
   } catch (err) {
+    // 0.6.0: authorization errors (incl. 503 POLICY_UNAVAILABLE) pass through.
+    if (isAuthorizationPolicyError(err)) throw err;
     if (err instanceof SupersoError) {
       const { message, status, details } = err;
       if (status === 402) {
@@ -260,6 +262,8 @@ export async function withStripeErrors<T>(
   try {
     return await fn();
   } catch (err) {
+    // 0.6.0: authorization errors (incl. 503 POLICY_UNAVAILABLE) pass through.
+    if (isAuthorizationPolicyError(err)) throw err;
     if (err instanceof SupersoError) {
       const { message, status, details } = err;
       if (status === 404 || status === 503) {

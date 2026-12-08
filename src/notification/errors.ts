@@ -1,4 +1,5 @@
 import {
+  isAuthorizationPolicyError,
   AuthenticationError,
   NetworkError,
   NotFoundError,
@@ -119,6 +120,11 @@ export async function withNotificationErrors<T>(
   try {
     return await operation();
   } catch (err) {
+    if (isAuthorizationPolicyError(err)) {
+      // 0.6.0: PolicyDeniedError / TrustedKeyRequiredError / UserTokenRequiredError
+      // and 503 POLICY_UNAVAILABLE surface unchanged from every module.
+      throw err;
+    }
     if (err instanceof AuthenticationError || err instanceof RateLimitError || err instanceof NetworkError) {
       // Already unambiguous and channel-agnostic — surface as-is.
       throw err;

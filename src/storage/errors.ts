@@ -1,4 +1,5 @@
 import {
+  isAuthorizationPolicyError,
   AuthenticationError,
   ConflictError,
   NetworkError,
@@ -108,7 +109,7 @@ export async function withStorageErrors<T>(operation: () => Promise<T>, ErrorCla
   try {
     return await operation();
   } catch (err) {
-    if (err instanceof AuthenticationError || err instanceof PermissionError || err instanceof RateLimitError || err instanceof NetworkError) {
+    if (isAuthorizationPolicyError(err) || err instanceof AuthenticationError || err instanceof PermissionError || err instanceof RateLimitError || err instanceof NetworkError) {
       throw err;
     }
     if (err instanceof SupersoError) {

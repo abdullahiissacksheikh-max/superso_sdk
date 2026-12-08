@@ -1,4 +1,4 @@
-import { RateLimitError, SupersoError, SupersoErrorOptions } from '../errors/index.js';
+import { isAuthorizationPolicyError, RateLimitError, SupersoError, SupersoErrorOptions } from '../errors/index.js';
 
 /**
  * AI-domain error hierarchy. `RateLimitError` is reused as-is from the
@@ -86,6 +86,8 @@ export async function withAIErrors<T>(fn: () => Promise<T>): Promise<T> {
   try {
     return await fn();
   } catch (err) {
+    // 0.6.0: authorization errors (incl. 503 POLICY_UNAVAILABLE) pass through.
+    if (isAuthorizationPolicyError(err)) throw err;
     if (err instanceof RateLimitError) {
       // The shared HttpClient already maps HTTP 429 to `RateLimitError`.
       // Every 429 this backend returns is an AI Gateway usage-limit

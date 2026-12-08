@@ -1,8 +1,8 @@
-// 0.5.3 canonical URL contract (ARCH-05): exactly one /v1, centralized base
+// Canonical URL contract (0.5.3 ARCH-05; strict base in 0.6.0): exactly one /v1, centralized base
 // validation, encoded ids, no phantom dashboard routes, backend error codes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Superso, ConfigurationError, UnsupportedOperationError, ValidationError, PermissionError } from '../index';
+import { Superso, ConfigurationError, ValidationError, PermissionError } from '../index';
 import { mockFetch } from './helpers';
 
 const KEY = 'sp_test_key';
@@ -47,19 +47,24 @@ for (const base of ['https://api.test/v1', 'https://api.test/v1/', 'https://api.
   });
 }
 
-test('unversioned base keeps the exact 0.5.2 payment wire URLs and warns', async () => {
-  const warn = console.warn; const warnings: string[] = [];
-  console.warn = (m: string) => { warnings.push(String(m)); };
+test('0.6.0: an unversioned base throws ConfigurationError (no payment /v1 compatibility)', async () => {
+  for (const bad of ['https://legacy.test', 'https://legacy.test/', 'https://legacy.test/api', '/api', 'http://localhost:8081']) {
+    assert.throws(
+      () => new Superso({ baseUrl: bad, apiKey: KEY }),
+      (e: unknown) => e instanceof ConfigurationError && /must include the API version, e\.g\. https:\/\/api\.superso\.live\/v1/.test((e as Error).message),
+      bad
+    );
+  }
+  // Explicit opt-out for prefix proxies: used exactly as given, no /v1 added.
   const m = mockFetch(okBody);
   try {
-    const s = new Superso({ baseUrl: 'https://legacy.test', apiKey: KEY });
+    const s = new Superso({ baseUrl: 'https://proxy.test/superso', apiKey: KEY, allowUnversionedBaseUrl: true });
     await s.payment.gateway.get();
     await s.auth.login({ email: 'a@b.c', password: 'p' }).catch(() => {});
-    assert.equal(m.calls[0].url.pathname, '/v1/payment/gateway');
-    assert.equal(m.calls[1].url.pathname, '/auth/login');
-    assert.ok(warnings.some((w) => w.includes('no API version segment')));
+    assert.equal(m.calls[0].url.pathname, '/superso/payment/gateway');
+    assert.equal(m.calls[1].url.pathname, '/superso/auth/login');
   } finally {
-    m.restore(); console.warn = warn;
+    m.restore();
   }
 });
 
@@ -89,17 +94,13 @@ test('resource ids are encoded; empty, "." and ".." are rejected', async () => {
   }
 });
 
-test('dashboard-only queue/logs methods make no request', async () => {
-  const m = mockFetch(okBody);
-  try {
-    const s = new Superso({ baseUrl: 'https://api.test/v1', apiKey: KEY });
-    for (const call of [() => s.notification.queue.statistics(), () => s.notification.queue.worker(), () => s.notification.queue.history(), () => s.notification.queue.get('q1'), () => s.notification.logs()]) {
-      await assert.rejects(call(), UnsupportedOperationError);
-    }
-    assert.equal(m.calls.length, 0);
-  } finally {
-    m.restore();
-  }
+test('0.6.0: dashboard-only queue/logs methods are removed', () => {
+  const s = new Superso({ baseUrl: 'https://api.test/v1', apiKey: KEY });
+  const queue = s.notification.queue as unknown as Record<string, unknown>;
+  for (const name of ['get', 'statistics', 'worker', 'history']) assert.equal(queue[name], undefined, name);
+  assert.equal((s.notification as unknown as Record<string, unknown>).logs, undefined);
+  assert.equal(typeof s.notification.queue.list, 'function');
+  assert.equal(typeof s.notification.queue.cancel, 'function');
 });
 
 test('payment reference is validated client-side (invoiceId accepted for purchase/HPP)', async () => {

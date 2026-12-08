@@ -55,14 +55,11 @@ import {
   InboxItem,
   InboxList,
   NotificationEvent,
-  NotificationLog,
   NotificationPage,
   NotificationPreference,
   ProviderConfigMap,
   ProviderStatusMap,
   QueueItem,
-  QueueStatistics,
-  QueueWorkerStatus,
   Schedule,
   Template,
   TimezoneOption,
@@ -93,10 +90,10 @@ export interface IInboxModule {
   get(id: string): Promise<ApiResponse<InboxItem>>;
   read(id: string): Promise<ApiResponse<InboxActionResult>>;
   unread(id: string): Promise<ApiResponse<InboxActionResult>>;
-  readAll(userId: string): Promise<ApiResponse<InboxActionResult>>;
+  readAll(userId?: string): Promise<ApiResponse<InboxActionResult>>;
   archive(id: string): Promise<ApiResponse<InboxActionResult>>;
   restore(id: string): Promise<ApiResponse<InboxActionResult>>;
-  archiveAll(userId: string): Promise<ApiResponse<InboxActionResult>>;
+  archiveAll(userId?: string): Promise<ApiResponse<InboxActionResult>>;
   star(id: string): Promise<ApiResponse<InboxActionResult>>;
   unstar(id: string): Promise<ApiResponse<InboxActionResult>>;
   click(id: string): Promise<ApiResponse<InboxActionResult>>;
@@ -106,7 +103,7 @@ export interface IInboxModule {
   search(params: InboxSearchParams): Promise<ApiResponse<InboxList>>;
   delete(id: string): Promise<ApiResponse<InboxActionResult>>;
   deletePermanent(id: string): Promise<ApiResponse<InboxActionResult>>;
-  deleteAll(userId: string): Promise<ApiResponse<InboxActionResult>>;
+  deleteAll(userId?: string): Promise<ApiResponse<InboxActionResult>>;
 }
 
 export interface ITemplatesModule {
@@ -143,10 +140,6 @@ export interface INotificationEventsModule {
 
 export interface IQueueModule {
   list(params?: QueueListParams): Promise<ApiResponse<NotificationPage<QueueItem>>>;
-  get(id: string): Promise<ApiResponse<QueueItem>>;
-  statistics(): Promise<ApiResponse<QueueStatistics>>;
-  worker(): Promise<ApiResponse<QueueWorkerStatus>>;
-  history(params?: QueueListParams): Promise<ApiResponse<NotificationPage<QueueItem>>>;
   cancel(id: string): Promise<ApiResponse<NotificationActionResult>>;
 }
 
@@ -171,10 +164,6 @@ export interface IPreferencesModule {
 export interface IProvidersModule {
   list(): Promise<ApiResponse<ProviderConfigMap>>;
   status(): Promise<ApiResponse<ProviderStatusMap>>;
-}
-
-export interface ILogsModule {
-  list(params?: QueueListParams): Promise<ApiResponse<NotificationPage<NotificationLog>>>;
 }
 
 export interface IAnalyticsModule {

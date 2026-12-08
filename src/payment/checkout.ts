@@ -36,7 +36,7 @@ export class CheckoutModule implements IStripeCheckoutModule {
     validateCreateCheckoutSessionRequest(request);
     return withStripeErrors('checkout', async () => {
       const response = await this.client.post<CheckoutSessionBody>(
-        '/v1/stripe/checkout-sessions',
+        '/stripe/checkout-sessions',
         {
           mode: request.mode,
           line_items: request.lineItems.map((item) => ({

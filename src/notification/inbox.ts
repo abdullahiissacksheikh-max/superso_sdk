@@ -1,4 +1,5 @@
 import { HttpClient } from '../client/index.js';
+import { encodeSegment } from '../utils/url.js';
 import { ApiResponse } from '../types/index.js';
 import { toNotificationQuery } from './client.js';
 import { InboxError, withNotificationErrors } from './errors.js';
@@ -47,7 +48,7 @@ export class InboxModule implements IInboxModule {
   /** `GET /inbox/:id` — docs/notification.md "Get Inbox Item". */
   get(id: string): Promise<ApiResponse<InboxItem>> {
     return withNotificationErrors(
-      () => this.client.get<InboxItem>(`/notifications/inbox/${encodeURIComponent(id)}`),
+      () => this.client.get<InboxItem>(`/notifications/inbox/${encodeSegment(id)}`),
       InboxError
     );
   }
@@ -55,7 +56,7 @@ export class InboxModule implements IInboxModule {
   /** `PATCH /inbox/:id/read` — docs/notification.md "Mark as Read". */
   read(id: string): Promise<ApiResponse<InboxActionResult>> {
     return withNotificationErrors(
-      () => this.client.patch<InboxActionResult>(`/notifications/inbox/${encodeURIComponent(id)}/read`),
+      () => this.client.patch<InboxActionResult>(`/notifications/inbox/${encodeSegment(id)}/read`),
       InboxError
     );
   }
@@ -63,7 +64,7 @@ export class InboxModule implements IInboxModule {
   /** `PATCH /inbox/:id/unread` — docs/notification.md "Mark as Unread". */
   unread(id: string): Promise<ApiResponse<InboxActionResult>> {
     return withNotificationErrors(
-      () => this.client.patch<InboxActionResult>(`/notifications/inbox/${encodeURIComponent(id)}/unread`),
+      () => this.client.patch<InboxActionResult>(`/notifications/inbox/${encodeSegment(id)}/unread`),
       InboxError
     );
   }
@@ -80,7 +81,7 @@ export class InboxModule implements IInboxModule {
   /** `PATCH /inbox/:id/archive` — docs/notification.md "Archive / Restore". */
   archive(id: string): Promise<ApiResponse<InboxActionResult>> {
     return withNotificationErrors(
-      () => this.client.patch<InboxActionResult>(`/notifications/inbox/${encodeURIComponent(id)}/archive`),
+      () => this.client.patch<InboxActionResult>(`/notifications/inbox/${encodeSegment(id)}/archive`),
       InboxError
     );
   }
@@ -88,7 +89,7 @@ export class InboxModule implements IInboxModule {
   /** `PATCH /inbox/:id/restore` — docs/notification.md "Archive / Restore". */
   restore(id: string): Promise<ApiResponse<InboxActionResult>> {
     return withNotificationErrors(
-      () => this.client.patch<InboxActionResult>(`/notifications/inbox/${encodeURIComponent(id)}/restore`),
+      () => this.client.patch<InboxActionResult>(`/notifications/inbox/${encodeSegment(id)}/restore`),
       InboxError
     );
   }
@@ -105,7 +106,7 @@ export class InboxModule implements IInboxModule {
   /** `PATCH /inbox/:id/star` — docs/notification.md "Star / Unstar". */
   star(id: string): Promise<ApiResponse<InboxActionResult>> {
     return withNotificationErrors(
-      () => this.client.patch<InboxActionResult>(`/notifications/inbox/${encodeURIComponent(id)}/star`),
+      () => this.client.patch<InboxActionResult>(`/notifications/inbox/${encodeSegment(id)}/star`),
       InboxError
     );
   }
@@ -113,7 +114,7 @@ export class InboxModule implements IInboxModule {
   /** `PATCH /inbox/:id/unstar` — docs/notification.md "Star / Unstar". */
   unstar(id: string): Promise<ApiResponse<InboxActionResult>> {
     return withNotificationErrors(
-      () => this.client.patch<InboxActionResult>(`/notifications/inbox/${encodeURIComponent(id)}/unstar`),
+      () => this.client.patch<InboxActionResult>(`/notifications/inbox/${encodeSegment(id)}/unstar`),
       InboxError
     );
   }
@@ -121,7 +122,7 @@ export class InboxModule implements IInboxModule {
   /** `POST /inbox/:id/click` — docs/notification.md "Track Click". Sets `clicked = true` / `clicked_at`. */
   click(id: string): Promise<ApiResponse<InboxActionResult>> {
     return withNotificationErrors(
-      () => this.client.post<InboxActionResult>(`/notifications/inbox/${encodeURIComponent(id)}/click`),
+      () => this.client.post<InboxActionResult>(`/notifications/inbox/${encodeSegment(id)}/click`),
       InboxError
     );
   }
@@ -161,7 +162,7 @@ export class InboxModule implements IInboxModule {
   /** `DELETE /inbox/:id` — docs/notification.md "Delete Inbox Item" (soft-delete). */
   delete(id: string): Promise<ApiResponse<InboxActionResult>> {
     return withNotificationErrors(
-      () => this.client.delete<InboxActionResult>(`/notifications/inbox/${encodeURIComponent(id)}`),
+      () => this.client.delete<InboxActionResult>(`/notifications/inbox/${encodeSegment(id)}`),
       InboxError
     );
   }
@@ -169,7 +170,7 @@ export class InboxModule implements IInboxModule {
   /** `DELETE /inbox/:id/permanent` — docs/notification.md "Delete Inbox Item" (permanent removal). */
   deletePermanent(id: string): Promise<ApiResponse<InboxActionResult>> {
     return withNotificationErrors(
-      () => this.client.delete<InboxActionResult>(`/notifications/inbox/${encodeURIComponent(id)}/permanent`),
+      () => this.client.delete<InboxActionResult>(`/notifications/inbox/${encodeSegment(id)}/permanent`),
       InboxError
     );
   }

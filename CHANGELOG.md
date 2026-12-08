@@ -2,7 +2,19 @@
 
 All notable changes to `supersosdk` are documented in this file.
 
-## 0.5.2 (local release candidate; unpublished)
+## 0.5.3
+
+Backward-compatible fixes (ARCH-05). Canonical configuration: one client with `baseUrl: "https://api.superso.live/v1"` and your project API key.
+
+- **Payments fixed:** all 19 WaafiPay and Stripe methods sent `<baseUrl>/v1/payment/...` (`/v1/v1/...` with the documented base) and failed with 404. Paths are now relative to the versioned base. A second, payment-only client is no longer needed; apps that used one with an unversioned origin keep their exact 0.5.2 payment URLs and see a deprecation warning.
+- **Base URL validation:** the base is trimmed and normalized; invalid values (no http/https, no host, credentials, query, fragment, empty/`.`/`..` segments, repeated version segments) throw `ConfigurationError` (an `Error`/`SupersoError`). A base without a version segment logs a one-time warning and will be rejected in 0.6.0.
+- **Ids encoded:** user and database ids are percent-encoded; empty, `.` and `..` ids are rejected with `ValidationError`.
+- **Dashboard-only methods deprecated:** `notification.queue.get/statistics/worker/history` and `notification.logs()` called routes that do not exist on the SDK API; they now reject with `UnsupportedOperationError` without a request and will be removed in 0.6.0.
+- **Payment reference:** `purchase` and `hpp.purchase` require `referenceId` or `invoiceId`, `preauthorize` requires `referenceId` (the backend always required them).
+- **Errors:** `backendCode` and `retryAfterSeconds` now read the real envelope (`error.code`, `error.retry_after`); new `requiredPermission`.
+- A caller-supplied `signal` no longer disables the request timeout.
+
+## 0.5.2 (published 2026-12-07)
 
 - Add `auth.google` / `auth.facebook` `start()` and `complete()` (redirect handoff with PKCE S256) and `createPkcePair()`. Neither call is retried automatically. Requires the matching backend endpoints.
 - Deprecate `signIn()` on both: the URL it returns cannot work.

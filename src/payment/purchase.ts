@@ -14,7 +14,7 @@ export async function purchase(client: HttpClient, request: PurchaseRequest, opt
   validatePurchaseRequest(request);
   return withPaymentErrors('purchase', async () => {
     const response = await client.post<PaymentResultBody>(
-      '/v1/payment/purchase',
+      '/payment/purchase',
       {
         account_no: request.accountNo,
         amount: request.amount,

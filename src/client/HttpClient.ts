@@ -146,7 +146,14 @@ export class HttpClient {
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), this.config.timeoutMs);
-    const signal = options?.signal ?? controller.signal;
+    // Honour both the caller's signal and the SDK timeout (previously a
+    // caller signal replaced the timeout).
+    const anyFn = (AbortSignal as unknown as { any?: (signals: AbortSignal[]) => AbortSignal }).any;
+    const signal = options?.signal
+      ? typeof anyFn === 'function'
+        ? anyFn([options.signal, controller.signal])
+        : options.signal
+      : controller.signal;
 
     let response: Response;
     try {

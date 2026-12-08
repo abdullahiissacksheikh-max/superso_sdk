@@ -177,6 +177,9 @@ export class NotificationModule implements SdkModule {
   }
 
   /**
+   * @deprecated Dashboard-only (no SDK route); rejects with
+   * `UnsupportedOperationError` without a request. Removed in 0.6.0.
+   *
    * Delivery/audit history — backed by `GET /notifications/queue/history`
    * (see logs.ts for why: docs/notification.md references a `/logs`
    * endpoint by name but never gives it a dedicated spec, and explicitly

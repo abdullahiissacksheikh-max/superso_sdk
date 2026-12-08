@@ -59,6 +59,10 @@ export function validatePurchaseRequest(request: PurchaseRequest): void {
   requireNonEmptyString(request.accountNo, 'accountNo');
   requirePositiveAmount(request.amount);
   optionalNonEmptyString(request.currency, 'currency');
+  // The backend requires a reference; invoice_id is accepted in its place.
+  if (!nonEmpty((request as { referenceId?: string }).referenceId) && !nonEmpty((request as { invoiceId?: string }).invoiceId)) {
+    throw new ValidationError('"referenceId" (or "invoiceId") is required: the server uses it to identify the payment.');
+  }
 }
 
 export function validateReversalRequest(request: ReversalRequest): void {
@@ -69,6 +73,9 @@ export function validatePreauthorizeRequest(request: PreauthorizeRequest): void 
   requireNonEmptyString(request.accountNo, 'accountNo');
   requirePositiveAmount(request.amount);
   optionalNonEmptyString(request.currency, 'currency');
+  if (!nonEmpty((request as { referenceId?: string }).referenceId)) {
+    throw new ValidationError('"referenceId" is required: the server uses it to identify the payment.');
+  }
 }
 
 export function validateCommitRequest(request: CommitRequest): void {
@@ -83,6 +90,10 @@ export function validateHPPPurchaseRequest(request: HPPPurchaseRequest): void {
   requireNonEmptyString(request.accountNo, 'accountNo');
   requirePositiveAmount(request.amount);
   optionalNonEmptyString(request.currency, 'currency');
+  // The backend requires a reference; invoice_id is accepted in its place.
+  if (!nonEmpty((request as { referenceId?: string }).referenceId) && !nonEmpty((request as { invoiceId?: string }).invoiceId)) {
+    throw new ValidationError('"referenceId" (or "invoiceId") is required: the server uses it to identify the payment.');
+  }
 }
 
 export function validateHPPRefundRequest(request: HPPRefundRequest): void {
@@ -150,4 +161,8 @@ export function validateCreateRefundRequest(request: CreateRefundRequest): void 
   if (request.amountMinor !== undefined) {
     requirePositiveAmount(request.amountMinor, 'amountMinor');
   }
+}
+
+function nonEmpty(v: unknown): boolean {
+  return typeof v === 'string' && v.trim() !== '';
 }

@@ -15,7 +15,7 @@ import { validateStatusLookupParams } from './validators.js';
 export async function status(client: HttpClient, params: StatusLookupParams, options?: CallOptions): Promise<PaymentResult> {
   validateStatusLookupParams(params);
   return withPaymentErrors('lookup', async () => {
-    const response = await client.get<PaymentResultBody>('/v1/payment/status', {
+    const response = await client.get<PaymentResultBody>('/payment/status', {
       query: {
         reference_id: params.referenceId,
         transaction_id: params.transactionId,

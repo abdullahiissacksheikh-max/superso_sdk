@@ -8,7 +8,7 @@ import {
 } from './enums.js';
 
 /**
- * Wire/public request shapes for every real `/v1/payment/*` SDK route,
+ * Wire/public request shapes for every real `/payment/*` SDK route,
  * confirmed field-for-field against
  * `backend/internal/modules/payment/dto/sdk_request_dto.go`'s flexible
  * `SDK*Request` structs (each accepts several field aliases and
@@ -101,7 +101,7 @@ export interface HPPPurchaseRequest {
  * transaction. Exposed as `payment.hpp.refund()` per the mission's
  * requested namespace (the route's own doc comment in
  * `sdk_payment_routes.go` describes it as "full or partial refund via
- * HPP") — the real path is `/v1/payment/refund`, NOT `/v1/payment/hpp/refund`
+ * HPP") — the real path is `/payment/refund`, NOT `/payment/hpp/refund`
  * as some documentation examples suggest; confirmed directly against the
  * registered Fiber route.
  */

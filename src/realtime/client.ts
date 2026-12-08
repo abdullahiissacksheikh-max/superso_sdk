@@ -1,4 +1,5 @@
 import { HttpClient } from '../client/index.js';
+import { encodeSegment } from '../utils/url.js';
 import { ApiResponse } from '../types/index.js';
 import { withRealtimeRestErrors } from './errors.js';
 import { IRealtimeRestClient } from './interfaces.js';
@@ -27,7 +28,7 @@ export class RealtimeRestClient implements IRealtimeRestClient {
   /** `GET /v1/realtime/presence/:channel` — `:channel` is URL-encoded, matching the documented example. */
   presence(channel: string): Promise<ApiResponse<RealtimePresenceListResult>> {
     return withRealtimeRestErrors(() =>
-      this.client.get<RealtimePresenceListResult>(`/realtime/presence/${encodeURIComponent(channel)}`)
+      this.client.get<RealtimePresenceListResult>(`/realtime/presence/${encodeSegment(channel)}`)
     );
   }
 }

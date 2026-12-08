@@ -1,4 +1,5 @@
 import { HttpClient } from '../client/index.js';
+import { encodeSegment } from '../utils/url.js';
 import { ApiResponse } from '../types/index.js';
 import { withDatabaseErrors } from './errors.js';
 import { IDocumentsModule } from './interfaces.js';
@@ -43,7 +44,7 @@ export class DocumentsModule implements IDocumentsModule {
    */
   create(collection: string, data: Record<string, unknown>, docId?: string): Promise<ApiResponse<DatabaseDocument>> {
     return withDatabaseErrors(() =>
-      this.client.post<DatabaseDocument>(`/database/collections/${collection}/documents`, {
+      this.client.post<DatabaseDocument>(`/database/collections/${encodeSegment(collection)}/documents`, {
         doc_id: docId,
         data,
       })
@@ -53,14 +54,14 @@ export class DocumentsModule implements IDocumentsModule {
   /** `PUT /database/collections/:collection/documents/:docId` — full replace. */
   set(collection: string, docId: string, data: Record<string, unknown>): Promise<ApiResponse<DatabaseDocument>> {
     return withDatabaseErrors(() =>
-      this.client.put<DatabaseDocument>(`/database/collections/${collection}/documents/${docId}`, { data })
+      this.client.put<DatabaseDocument>(`/database/collections/${encodeSegment(collection)}/documents/${encodeSegment(docId)}`, { data })
     );
   }
 
   /** `PATCH /database/collections/:collection/documents/:docId` — partial merge. */
   update(collection: string, docId: string, data: Record<string, unknown>): Promise<ApiResponse<DatabaseDocument>> {
     return withDatabaseErrors(() =>
-      this.client.patch<DatabaseDocument>(`/database/collections/${collection}/documents/${docId}`, { data })
+      this.client.patch<DatabaseDocument>(`/database/collections/${encodeSegment(collection)}/documents/${encodeSegment(docId)}`, { data })
     );
   }
 
@@ -71,7 +72,7 @@ export class DocumentsModule implements IDocumentsModule {
 
   /** `DELETE /database/collections/:collection/documents/:docId` — soft-delete. */
   delete(collection: string, docId: string): Promise<ApiResponse<null>> {
-    return withDatabaseErrors(() => this.client.delete<null>(`/database/collections/${collection}/documents/${docId}`));
+    return withDatabaseErrors(() => this.client.delete<null>(`/database/collections/${encodeSegment(collection)}/documents/${encodeSegment(docId)}`));
   }
 
   /**
@@ -86,13 +87,13 @@ export class DocumentsModule implements IDocumentsModule {
    */
   restore(collection: string, docId: string): Promise<ApiResponse<DatabaseDocument>> {
     return withDatabaseErrors(() =>
-      this.client.post<DatabaseDocument>(`/database/collections/${collection}/documents/${docId}/restore`)
+      this.client.post<DatabaseDocument>(`/database/collections/${encodeSegment(collection)}/documents/${encodeSegment(docId)}/restore`)
     );
   }
 
   /** `GET /database/collections/:collection/documents/:docId` */
   get(collection: string, docId: string): Promise<ApiResponse<DatabaseDocument>> {
-    return withDatabaseErrors(() => this.client.get<DatabaseDocument>(`/database/collections/${collection}/documents/${docId}`));
+    return withDatabaseErrors(() => this.client.get<DatabaseDocument>(`/database/collections/${encodeSegment(collection)}/documents/${encodeSegment(docId)}`));
   }
 
   /**
@@ -116,7 +117,7 @@ export class DocumentsModule implements IDocumentsModule {
   /** `GET /database/collections/:collection/documents` — paginated list. */
   list(collection: string, query?: ListDocumentsQuery): Promise<ApiResponse<DatabasePage<DatabaseDocument>>> {
     return withDatabaseErrors(async () => {
-      const res = await this.client.get<RawDocumentListResult>(`/database/collections/${collection}/documents`, {
+      const res = await this.client.get<RawDocumentListResult>(`/database/collections/${encodeSegment(collection)}/documents`, {
         query: { limit: query?.limit, offset: query?.offset },
       });
       return { ...res, data: toPage(res.data) };

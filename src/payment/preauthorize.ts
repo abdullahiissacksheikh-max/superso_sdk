@@ -15,7 +15,7 @@ export async function preauthorize(client: HttpClient, request: PreauthorizeRequ
   validatePreauthorizeRequest(request);
   return withPaymentErrors('authorization', async () => {
     const response = await client.post<PaymentResultBody>(
-      '/v1/payment/preauthorize',
+      '/payment/preauthorize',
       {
         account_no: request.accountNo,
         amount: request.amount,

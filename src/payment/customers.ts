@@ -1,4 +1,5 @@
 import { HttpClient } from '../client/index.js';
+import { encodeSegment } from '../utils/url.js';
 import { withStripeErrors } from './errors.js';
 import { IStripeCustomersModule } from './interfaces.js';
 import { CreateCustomerRequest } from './requests.js';
@@ -28,7 +29,7 @@ export class CustomersModule implements IStripeCustomersModule {
     validateCreateCustomerRequest(request);
     return withStripeErrors('customer', async () => {
       const response = await this.client.post<CustomerBody>(
-        '/v1/stripe/customers',
+        '/stripe/customers',
         {
           email: request.email,
           name: request.name,
@@ -45,7 +46,7 @@ export class CustomersModule implements IStripeCustomersModule {
   async get(customerId: string, options?: CallOptions): Promise<Customer> {
     requireNonEmptyId(customerId, 'customerId');
     return withStripeErrors('customer', async () => {
-      const response = await this.client.get<CustomerBody>(`/v1/stripe/customers/${encodeURIComponent(customerId)}`, {
+      const response = await this.client.get<CustomerBody>(`/stripe/customers/${encodeSegment(customerId)}`, {
         signal: options?.signal,
       });
       return normalizeCustomer(response.data);

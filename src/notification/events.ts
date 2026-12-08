@@ -1,4 +1,5 @@
 import { HttpClient } from '../client/index.js';
+import { encodeSegment } from '../utils/url.js';
 import { ApiResponse } from '../types/index.js';
 import { ValidationError } from '../errors/index.js';
 import { toNotificationQuery } from './client.js';
@@ -51,7 +52,7 @@ export class NotificationEventsModule implements INotificationEventsModule {
   /** `GET /events/:id` — docs/notification.md "Get Event". */
   get(id: string): Promise<ApiResponse<NotificationEvent>> {
     return withNotificationErrors(
-      () => this.client.get<NotificationEvent>(`/notifications/events/${encodeURIComponent(id)}`),
+      () => this.client.get<NotificationEvent>(`/notifications/events/${encodeSegment(id)}`),
       EventError
     );
   }
@@ -78,7 +79,7 @@ export class NotificationEventsModule implements INotificationEventsModule {
    */
   update(id: string, request: EventUpdateRequest): Promise<ApiResponse<NotificationEvent>> {
     return withNotificationErrors(
-      () => this.client.patch<NotificationEvent>(`/notifications/events/${encodeURIComponent(id)}`, request),
+      () => this.client.patch<NotificationEvent>(`/notifications/events/${encodeSegment(id)}`, request),
       EventError
     );
   }
@@ -86,7 +87,7 @@ export class NotificationEventsModule implements INotificationEventsModule {
   /** `DELETE /events/:id` — docs/notification.md "Delete Event". */
   delete(id: string): Promise<ApiResponse<NotificationActionResult>> {
     return withNotificationErrors(
-      () => this.client.delete<NotificationActionResult>(`/notifications/events/${encodeURIComponent(id)}`),
+      () => this.client.delete<NotificationActionResult>(`/notifications/events/${encodeSegment(id)}`),
       EventError
     );
   }
@@ -99,7 +100,7 @@ export class NotificationEventsModule implements INotificationEventsModule {
    */
   mapTemplates(id: string, templates: EventTemplateMappingInput[]): Promise<ApiResponse<EventTemplateMapping[]>> {
     return withNotificationErrors(
-      () => this.client.patch<EventTemplateMapping[]>(`/notifications/events/${encodeURIComponent(id)}/templates`, { templates }),
+      () => this.client.patch<EventTemplateMapping[]>(`/notifications/events/${encodeSegment(id)}/templates`, { templates }),
       EventError
     );
   }
@@ -112,7 +113,7 @@ export class NotificationEventsModule implements INotificationEventsModule {
    */
   updateStatus(id: string, request: EventStatusUpdateRequest): Promise<ApiResponse<NotificationEvent>> {
     return withNotificationErrors(
-      () => this.client.patch<NotificationEvent>(`/notifications/events/${encodeURIComponent(id)}/status`, request),
+      () => this.client.patch<NotificationEvent>(`/notifications/events/${encodeSegment(id)}/status`, request),
       EventError
     );
   }
@@ -126,7 +127,7 @@ export class NotificationEventsModule implements INotificationEventsModule {
    */
   getHistory(id: string, params?: EventHistoryParams): Promise<ApiResponse<EventHistoryResult>> {
     return withNotificationErrors(
-      () => this.client.get<EventHistoryResult>(`/notifications/events/${encodeURIComponent(id)}/history`, { query: toNotificationQuery(params) }),
+      () => this.client.get<EventHistoryResult>(`/notifications/events/${encodeSegment(id)}/history`, { query: toNotificationQuery(params) }),
       EventError
     );
   }

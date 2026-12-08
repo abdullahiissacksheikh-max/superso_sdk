@@ -32,7 +32,7 @@ import { StripeGatewayModule } from './stripe-gateway.js';
  * Authentication is always automatic — every call is routed through the
  * shared `HttpClient`, which attaches `x-api-key` from `SupersoConfig`.
  * Application code never touches headers, `Authorization`, `Bearer`, or a
- * raw `/v1/stripe/...` URL. Flutter/mobile apps never call Stripe
+ * raw `/stripe/...` URL. Flutter/mobile apps never call Stripe
  * directly either — every Stripe API call originates from the Go backend
  * using a Restricted API Key; this SDK only ever receives a
  * `clientSecret` or `url` to complete the payment client-side (docs §1

@@ -1,4 +1,5 @@
 import { HttpClient } from '../client/index.js';
+import { encodeSegment } from '../utils/url.js';
 import { ApiResponse } from '../types/index.js';
 import { IUserModule } from './interfaces.js';
 import { AuthUser, DisabledUserResult, ListUsersQuery, UpdateProfileRequest, UserListResult } from './types.js';
@@ -23,17 +24,17 @@ export class UserModule implements IUserModule {
 
   /** `GET /users/:id` */
   get(id: string): Promise<ApiResponse<AuthUser>> {
-    return this.client.get<AuthUser>(`/users/${id}`);
+    return Promise.resolve().then(() => this.client.get<AuthUser>(`/users/${encodeSegment(id)}`));
   }
 
   /** `PATCH /users/:id` */
   update(id: string, body: UpdateProfileRequest): Promise<ApiResponse<AuthUser>> {
-    return this.client.patch<AuthUser>(`/users/${id}`, body);
+    return Promise.resolve().then(() => this.client.patch<AuthUser>(`/users/${encodeSegment(id)}`, body));
   }
 
   /** `DELETE /users/:id` — soft-deletes the user and revokes all sessions. */
   delete(id: string): Promise<ApiResponse<null>> {
-    return this.client.delete<null>(`/users/${id}`);
+    return Promise.resolve().then(() => this.client.delete<null>(`/users/${encodeSegment(id)}`));
   }
 
   /** `POST /users/disable` — prevents login without deleting the account. */

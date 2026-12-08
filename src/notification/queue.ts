@@ -1,4 +1,6 @@
 import { HttpClient } from '../client/index.js';
+import { encodeSegment } from '../utils/url.js';
+import { UnsupportedOperationError } from '../errors/SupersoError.js';
 import { ApiResponse } from '../types/index.js';
 import { toNotificationQuery } from './client.js';
 import { withNotificationErrors, DeliveryError } from './errors.js';
@@ -26,41 +28,49 @@ export class QueueModule implements IQueueModule {
   }
 
   /** `GET /queue/:id` — docs/notification.md "2. Get Queue Item". */
+  /**
+   * @deprecated Dashboard-only (owner API `GET /api/v1/projects/:projectId/notifications/queue/:id`);
+   * there is no SDK route. Throws `UnsupportedOperationError` without a request. Removed in 0.6.0.
+   */
   get(id: string): Promise<ApiResponse<QueueItem>> {
-    return withNotificationErrors(
-      () => this.client.get<QueueItem>(`/notifications/queue/${encodeURIComponent(id)}`),
-      DeliveryError
-    );
+    return Promise.reject(new UnsupportedOperationError('notification.queue.get() is dashboard-only; it has no SDK API and is deprecated.'));
   }
+
 
   /** `GET /queue/statistics` — docs/notification.md "3. Get Queue Statistics". */
+  /**
+   * @deprecated Dashboard-only (owner API `GET /api/v1/projects/:projectId/notifications/queue/statistics`);
+   * there is no SDK route. Throws `UnsupportedOperationError` without a request. Removed in 0.6.0.
+   */
   statistics(): Promise<ApiResponse<QueueStatistics>> {
-    return withNotificationErrors(
-      () => this.client.get<QueueStatistics>('/notifications/queue/statistics'),
-      DeliveryError
-    );
+    return Promise.reject(new UnsupportedOperationError('notification.queue.statistics() is dashboard-only; it has no SDK API and is deprecated.'));
   }
+
 
   /** `GET /queue/worker` — docs/notification.md "4. Get Worker Status". */
+  /**
+   * @deprecated Dashboard-only (owner API `GET /api/v1/projects/:projectId/notifications/queue/worker`);
+   * there is no SDK route. Throws `UnsupportedOperationError` without a request. Removed in 0.6.0.
+   */
   worker(): Promise<ApiResponse<QueueWorkerStatus>> {
-    return withNotificationErrors(
-      () => this.client.get<QueueWorkerStatus>('/notifications/queue/worker'),
-      DeliveryError
-    );
+    return Promise.reject(new UnsupportedOperationError('notification.queue.worker() is dashboard-only; it has no SDK API and is deprecated.'));
   }
 
+
   /** `GET /queue/history` — docs/notification.md "5. Get Queue History". Same params/shape as `list()`, terminal statuses only. */
+  /**
+   * @deprecated Dashboard-only (owner API `GET /api/v1/projects/:projectId/notifications/queue/history`);
+   * there is no SDK route. Throws `UnsupportedOperationError` without a request. Removed in 0.6.0.
+   */
   history(params?: QueueListParams): Promise<ApiResponse<NotificationPage<QueueItem>>> {
-    return withNotificationErrors(
-      () => this.client.get<NotificationPage<QueueItem>>('/notifications/queue/history', { query: toNotificationQuery(params) }),
-      DeliveryError
-    );
+    return Promise.reject(new UnsupportedOperationError('notification.queue.history() is dashboard-only; it has no SDK API and is deprecated.'));
   }
+
 
   /** `DELETE /queue/:id` — docs/notification.md "6. Cancel Queue Item". Only `pending`/`processing` items can be cancelled. */
   cancel(id: string): Promise<ApiResponse<NotificationActionResult>> {
     return withNotificationErrors(
-      () => this.client.delete<NotificationActionResult>(`/notifications/queue/${encodeURIComponent(id)}`),
+      () => this.client.delete<NotificationActionResult>(`/notifications/queue/${encodeSegment(id)}`),
       DeliveryError
     );
   }

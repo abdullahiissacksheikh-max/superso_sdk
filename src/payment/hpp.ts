@@ -15,7 +15,7 @@ import { validateHPPPurchaseRequest, validateHPPRefundRequest } from './validato
  *
  * `refund()` wraps `POST /v1/payment/refund` — confirmed directly against
  * the registered Fiber route in `sdk_payment_routes.go`; the real path is
- * `/v1/payment/refund`, NOT `/v1/payment/hpp/refund` as some documentation
+ * `/payment/refund`, NOT `/payment/hpp/refund` as some documentation
  * examples imply. It is exposed here as `payment.hpp.refund()` per the
  * mission's requested namespace, since the backend's own route comment
  * describes it as the refund operation for HPP-originated transactions.
@@ -27,7 +27,7 @@ export class HPPModule implements IHPPModule {
     validateHPPPurchaseRequest(request);
     return withPaymentErrors('purchase', async () => {
       const response = await this.client.post<PaymentResultBody>(
-        '/v1/payment/hpp/purchase',
+        '/payment/hpp/purchase',
         {
           account_no: request.accountNo,
           amount: request.amount,
@@ -48,7 +48,7 @@ export class HPPModule implements IHPPModule {
     validateHPPRefundRequest(request);
     return withPaymentErrors('reversal', async () => {
       const response = await this.client.post<PaymentResultBody>(
-        '/v1/payment/refund',
+        '/payment/refund',
         {
           transaction_id: request.transactionId,
           reference_id: request.referenceId,

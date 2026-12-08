@@ -1,3 +1,4 @@
+import { encodeSegment } from '../utils/url.js';
 /**
  * Small helpers shared by every Media submodule.
  */
@@ -11,9 +12,9 @@ export function toMediaQuery<T extends object>(params?: T): Record<string, strin
   return params as unknown as Record<string, string | number | boolean | undefined>;
 }
 
-/** URL-encodes one path segment. */
+/** URL-encodes one path segment (empty, "." and ".." rejected — shared rule). */
 export function seg(value: string): string {
-  return encodeURIComponent(value);
+  return encodeSegment(value);
 }
 
 /** `/media/sessions/:sessionId` + optional suffix. */

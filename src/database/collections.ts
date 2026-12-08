@@ -1,4 +1,5 @@
 import { HttpClient } from '../client/index.js';
+import { encodeSegment } from '../utils/url.js';
 import { ApiResponse } from '../types/index.js';
 import { withDatabaseErrors } from './errors.js';
 import { ICollectionsModule } from './interfaces.js';
@@ -37,7 +38,7 @@ export class CollectionsModule implements ICollectionsModule {
 
   /** `GET /database/collections/:collection` */
   get(path: string): Promise<ApiResponse<DatabaseCollection>> {
-    return withDatabaseErrors(() => this.client.get<DatabaseCollection>(`/database/collections/${path}`));
+    return withDatabaseErrors(() => this.client.get<DatabaseCollection>(`/database/collections/${encodeSegment(path)}`));
   }
 
   /**
@@ -49,12 +50,12 @@ export class CollectionsModule implements ICollectionsModule {
    */
   rename(path: string, newName: string): Promise<ApiResponse<DatabaseCollection>> {
     return withDatabaseErrors(() =>
-      this.client.patch<DatabaseCollection>(`/database/collections/${path}`, { new_name: newName })
+      this.client.patch<DatabaseCollection>(`/database/collections/${encodeSegment(path)}`, { new_name: newName })
     );
   }
 
   /** `DELETE /database/collections/:collection` — deletes the collection and all of its documents. */
   delete(path: string): Promise<ApiResponse<null>> {
-    return withDatabaseErrors(() => this.client.delete<null>(`/database/collections/${path}`));
+    return withDatabaseErrors(() => this.client.delete<null>(`/database/collections/${encodeSegment(path)}`));
   }
 }

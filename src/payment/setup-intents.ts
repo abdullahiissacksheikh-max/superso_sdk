@@ -27,7 +27,7 @@ export class SetupIntentsModule implements IStripeSetupIntentsModule {
     validateCreateSetupIntentRequest(request);
     return withStripeErrors('setupIntent', async () => {
       const response = await this.client.post<SetupIntentBody>(
-        '/v1/stripe/setup-intents',
+        '/stripe/setup-intents',
         {
           stripe_customer_id: request.stripeCustomerId,
           usage: request.usage,

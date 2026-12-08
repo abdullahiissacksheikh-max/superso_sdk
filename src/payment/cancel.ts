@@ -14,7 +14,7 @@ export async function cancel(client: HttpClient, request: CancelRequest, options
   validateCancelRequest(request);
   return withPaymentErrors('authorization', async () => {
     const response = await client.post<PaymentResultBody>(
-      '/v1/payment/cancel',
+      '/payment/cancel',
       {
         transaction_id: request.transactionId,
         description: request.description,

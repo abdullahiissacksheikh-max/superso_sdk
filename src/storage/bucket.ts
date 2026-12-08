@@ -1,4 +1,5 @@
 import { HttpClient } from '../client/index.js';
+import { encodeSegment } from '../utils/url.js';
 import { ApiResponse } from '../types/index.js';
 import { BucketError, withStorageErrors } from './errors.js';
 import { IBucketModule } from './interfaces.js';
@@ -35,7 +36,7 @@ export class BucketModule implements IBucketModule {
   /** `GET /v1/storage/buckets/:bucketId` (read scope) — docs/storage.md "Bucket management". */
   get(bucketId: string): Promise<ApiResponse<StorageBucket>> {
     return withStorageErrors(
-      () => this.client.get<StorageBucket>(`/storage/buckets/${encodeURIComponent(bucketId)}`),
+      () => this.client.get<StorageBucket>(`/storage/buckets/${encodeSegment(bucketId)}`),
       BucketError
     );
   }
@@ -47,7 +48,7 @@ export class BucketModule implements IBucketModule {
    */
   update(bucketId: string, request: UpdateBucketRequest): Promise<ApiResponse<StorageBucket>> {
     return withStorageErrors(
-      () => this.client.patch<StorageBucket>(`/storage/buckets/${encodeURIComponent(bucketId)}`, request),
+      () => this.client.patch<StorageBucket>(`/storage/buckets/${encodeSegment(bucketId)}`, request),
       BucketError
     );
   }
@@ -55,7 +56,7 @@ export class BucketModule implements IBucketModule {
   /** `DELETE /v1/storage/buckets/:bucketId` (delete scope) — docs/storage.md "Bucket management". */
   delete(bucketId: string): Promise<ApiResponse<StorageActionResult>> {
     return withStorageErrors(
-      () => this.client.delete<StorageActionResult>(`/storage/buckets/${encodeURIComponent(bucketId)}`),
+      () => this.client.delete<StorageActionResult>(`/storage/buckets/${encodeSegment(bucketId)}`),
       BucketError
     );
   }

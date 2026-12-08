@@ -1,4 +1,5 @@
 import { HttpClient } from '../client/index.js';
+import { UnsupportedOperationError } from '../errors/SupersoError.js';
 import { ApiResponse } from '../types/index.js';
 import { toNotificationQuery } from './client.js';
 import { withNotificationErrors, DeliveryError } from './errors.js';
@@ -24,14 +25,12 @@ import { NotificationLog, NotificationPage } from './types.js';
 export class LogsModule implements ILogsModule {
   constructor(private readonly client: HttpClient) {}
 
-  /** `GET /queue/history` — docs/notification.md "5. Get Queue History" (used here as the Logs data source). */
-  list(params?: QueueListParams): Promise<ApiResponse<NotificationPage<NotificationLog>>> {
-    return withNotificationErrors(
-      () =>
-        this.client.get<NotificationPage<NotificationLog>>('/notifications/queue/history', {
-          query: toNotificationQuery(params),
-        }),
-      DeliveryError
-    );
+  /**
+   * @deprecated Backed by the dashboard-only queue history (no SDK route).
+   * Throws `UnsupportedOperationError` without a request. Removed in 0.6.0.
+   */
+  list(_params?: QueueListParams): Promise<ApiResponse<NotificationPage<NotificationLog>>> {
+    return Promise.reject(new UnsupportedOperationError('notification.logs() is dashboard-only; it has no SDK API and is deprecated.'));
   }
+
 }

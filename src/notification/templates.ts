@@ -1,4 +1,5 @@
 import { HttpClient } from '../client/index.js';
+import { encodeSegment } from '../utils/url.js';
 import { ApiResponse } from '../types/index.js';
 import { toNotificationQuery } from './client.js';
 import { TemplateError, withNotificationErrors } from './errors.js';
@@ -34,7 +35,7 @@ export class TemplatesModule implements ITemplatesModule {
   /** `GET /templates/:id` — docs/notification.md "Get Template". */
   get(id: string): Promise<ApiResponse<Template>> {
     return withNotificationErrors(
-      () => this.client.get<Template>(`/notifications/templates/${encodeURIComponent(id)}`),
+      () => this.client.get<Template>(`/notifications/templates/${encodeSegment(id)}`),
       TemplateError
     );
   }
@@ -52,7 +53,7 @@ export class TemplatesModule implements ITemplatesModule {
   update(id: string, request: TemplateUpdateRequest): Promise<ApiResponse<Template>> {
     validateTemplateUpdateRequest(request);
     return withNotificationErrors(
-      () => this.client.put<Template>(`/notifications/templates/${encodeURIComponent(id)}`, request),
+      () => this.client.put<Template>(`/notifications/templates/${encodeSegment(id)}`, request),
       TemplateError
     );
   }
@@ -60,7 +61,7 @@ export class TemplatesModule implements ITemplatesModule {
   /** `DELETE /templates/:id` — docs/notification.md "Delete Template". */
   delete(id: string): Promise<ApiResponse<NotificationActionResult>> {
     return withNotificationErrors(
-      () => this.client.delete<NotificationActionResult>(`/notifications/templates/${encodeURIComponent(id)}`),
+      () => this.client.delete<NotificationActionResult>(`/notifications/templates/${encodeSegment(id)}`),
       TemplateError
     );
   }
@@ -81,7 +82,7 @@ export class TemplatesModule implements ITemplatesModule {
     context?: Record<string, unknown>
   ): Promise<ApiResponse<NotificationSendResult>> {
     return withNotificationErrors(async () => {
-      const template = await this.client.get<Template>(`/notifications/templates/${encodeURIComponent(templateId)}`);
+      const template = await this.client.get<Template>(`/notifications/templates/${encodeSegment(templateId)}`);
       return this.client.post<NotificationSendResult>('/notifications/send', {
         channel: template.data.channel,
         recipient_id: recipientId,

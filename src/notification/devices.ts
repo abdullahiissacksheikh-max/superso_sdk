@@ -1,4 +1,5 @@
 import { HttpClient } from '../client/index.js';
+import { encodeSegment } from '../utils/url.js';
 import { ApiResponse } from '../types/index.js';
 import { ValidationError } from '../errors/index.js';
 import { toNotificationQuery } from './client.js';
@@ -44,7 +45,7 @@ export class DevicesModule implements IDevicesModule {
   /** `PATCH /devices/:deviceId` — docs/notification.md "Update Device". All fields optional. */
   update(deviceId: string, request: DeviceUpdateRequest): Promise<ApiResponse<Device>> {
     return withNotificationErrors(
-      () => this.client.patch<Device>(`/notifications/devices/${encodeURIComponent(deviceId)}`, request),
+      () => this.client.patch<Device>(`/notifications/devices/${encodeSegment(deviceId)}`, request),
       ProviderError
     );
   }
@@ -52,7 +53,7 @@ export class DevicesModule implements IDevicesModule {
   /** `DELETE /devices/:deviceId` — docs/notification.md "Unregister Device". Marks the device inactive. */
   unregister(deviceId: string): Promise<ApiResponse<NotificationActionResult>> {
     return withNotificationErrors(
-      () => this.client.delete<NotificationActionResult>(`/notifications/devices/${encodeURIComponent(deviceId)}`),
+      () => this.client.delete<NotificationActionResult>(`/notifications/devices/${encodeSegment(deviceId)}`),
       ProviderError
     );
   }

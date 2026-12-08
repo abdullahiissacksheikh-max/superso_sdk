@@ -31,7 +31,7 @@ export class GatewayModule implements IGatewayModule {
 
   async get(params?: GatewayQueryParams, options?: CallOptions): Promise<Gateway> {
     return withPaymentErrors('gateway', async () => {
-      const response = await this.client.get<Gateway>('/v1/payment/gateway', {
+      const response = await this.client.get<Gateway>('/payment/gateway', {
         query: { gateway: params?.gateway },
         signal: options?.signal,
       });

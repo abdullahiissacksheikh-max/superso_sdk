@@ -42,11 +42,11 @@ import { CallOptions } from './types.js';
  * Authentication is always automatic — every call is routed through the
  * shared `HttpClient`, which attaches `x-api-key` from `SupersoConfig`.
  * Application code never touches headers, `Authorization`, `Bearer`, or a
- * raw `/v1/payment/...` URL.
+ * raw `/payment/...` URL.
  *
  * FUTURE GATEWAY SUPPORT — this SDK's public API (`purchase`, `reversal`,
  * `preauthorize`, `commit`, `cancel`, `status`, `transaction(s)`, `hpp`)
- * maps directly onto the backend's gateway-agnostic `/v1/payment/*` routes,
+ * maps directly onto the backend's gateway-agnostic `/payment/*` routes,
  * which already dispatch internally to whichever gateway is configured for
  * the project (WaafiPay today; the `?gateway=` discovery query and
  * `PaymentGatewayName` type are already open string unions so Stripe,

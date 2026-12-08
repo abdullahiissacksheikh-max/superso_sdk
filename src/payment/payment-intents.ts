@@ -1,4 +1,5 @@
 import { HttpClient } from '../client/index.js';
+import { encodeSegment } from '../utils/url.js';
 import { withStripeErrors } from './errors.js';
 import { IStripePaymentIntentsModule } from './interfaces.js';
 import { CapturePaymentIntentRequest, PaymentIntentRequest } from './requests.js';
@@ -26,7 +27,7 @@ export class PaymentIntentsModule implements IStripePaymentIntentsModule {
     validatePaymentIntentRequest(request);
     return withStripeErrors('paymentIntent', async () => {
       const response = await this.client.post<PaymentIntentBody>(
-        '/v1/stripe/payment-intents',
+        '/stripe/payment-intents',
         {
           amount_minor: request.amountMinor,
           currency: request.currency,
@@ -46,7 +47,7 @@ export class PaymentIntentsModule implements IStripePaymentIntentsModule {
   async get(piId: string, options?: CallOptions): Promise<PaymentIntent> {
     validateCapturePaymentIntentRequest(piId);
     return withStripeErrors('paymentIntent', async () => {
-      const response = await this.client.get<PaymentIntentBody>(`/v1/stripe/payment-intents/${encodeURIComponent(piId)}`, {
+      const response = await this.client.get<PaymentIntentBody>(`/stripe/payment-intents/${encodeSegment(piId)}`, {
         signal: options?.signal,
       });
       return normalizePaymentIntent(response.data);
@@ -58,7 +59,7 @@ export class PaymentIntentsModule implements IStripePaymentIntentsModule {
     validateCapturePaymentIntentRequest(piId, request);
     return withStripeErrors('capture', async () => {
       const response = await this.client.post<PaymentIntentBody>(
-        `/v1/stripe/payment-intents/${encodeURIComponent(piId)}/capture`,
+        `/stripe/payment-intents/${encodeSegment(piId)}/capture`,
         { amount_to_capture: request?.amountToCapture },
         { signal: options?.signal }
       );
@@ -71,7 +72,7 @@ export class PaymentIntentsModule implements IStripePaymentIntentsModule {
     validateCapturePaymentIntentRequest(piId);
     return withStripeErrors('paymentIntent', async () => {
       const response = await this.client.post<PaymentIntentBody>(
-        `/v1/stripe/payment-intents/${encodeURIComponent(piId)}/cancel`,
+        `/stripe/payment-intents/${encodeSegment(piId)}/cancel`,
         undefined,
         { signal: options?.signal }
       );

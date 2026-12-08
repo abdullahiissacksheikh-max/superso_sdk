@@ -14,7 +14,7 @@ import {
 import { CheckoutSession, Customer, PaymentIntent, Refund, SetupIntent } from './types.js';
 
 /**
- * Response shapes for every real `/v1/payment/*` SDK route, confirmed
+ * Response shapes for every real `/payment/*` SDK route, confirmed
  * field-for-field against
  * `backend/internal/modules/payment/dto/dto.go` (`PaymentResult`,
  * `PublicGatewayResponse`) and `model/models.go` (`PaymentTransaction`).

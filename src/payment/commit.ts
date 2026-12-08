@@ -14,7 +14,7 @@ export async function commit(client: HttpClient, request: CommitRequest, options
   validateCommitRequest(request);
   return withPaymentErrors('authorization', async () => {
     const response = await client.post<PaymentResultBody>(
-      '/v1/payment/commit',
+      '/payment/commit',
       {
         transaction_id: request.transactionId,
         description: request.description,

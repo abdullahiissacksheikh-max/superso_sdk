@@ -1,3 +1,4 @@
+import { ValidationError } from '../errors/SupersoError.js';
 /**
  * Shared URL helpers. These are used exclusively by SupersoConfig and
  * HttpClient — no module should build query strings or join paths itself.
@@ -24,4 +25,17 @@ export function joinPath(...segments: string[]): string {
       .filter(Boolean)
       .join('/')
   );
+}
+
+/**
+ * Encodes one path parameter (a resource id). Empty, "." and ".." are
+ * rejected because percent-encoding leaves them unchanged and they would
+ * change the request path.
+ */
+export function encodeSegment(value: string): string {
+  const v = String(value ?? '');
+  if (v === '' || v === '.' || v === '..') {
+    throw new ValidationError(`Invalid resource id "${v}".`);
+  }
+  return encodeURIComponent(v);
 }

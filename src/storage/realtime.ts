@@ -1,4 +1,5 @@
 import { HttpClient } from '../client/index.js';
+import { encodeSegment } from '../utils/url.js';
 import { StorageFile, StorageRealtimeEvent } from './types.js';
 
 /** A parsed frame received on the `"storage"` realtime channel (docs/storage.md "Real-time Events"). */
@@ -110,7 +111,7 @@ export class StorageRealtimeClient {
     const httpUrl = this.client.resolveUrl('/realtime');
     const wsUrl = httpUrl.replace(/^http/, 'ws');
     const apiKey = this.client.getApiKey();
-    return apiKey ? `${wsUrl}?api_key=${encodeURIComponent(apiKey)}` : wsUrl;
+    return apiKey ? `${wsUrl}?api_key=${encodeSegment(apiKey)}` : wsUrl;
   }
 }
 

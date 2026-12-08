@@ -18,6 +18,7 @@ declare module 'node:assert/strict' {
     deepEqual(actual: unknown, expected: unknown, message?: string): void;
     rejects(block: Promise<unknown> | (() => Promise<unknown>), error?: unknown, message?: string): Promise<void>;
     throws(block: () => unknown, error?: unknown, message?: string): void;
+    doesNotThrow(block: () => unknown, message?: string): void;
   }
   const assert: Assert;
   export default assert;

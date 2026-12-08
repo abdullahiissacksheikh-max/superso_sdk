@@ -28,7 +28,7 @@ export class RefundsModule implements IStripeRefundsModule {
     validateCreateRefundRequest(request);
     return withStripeErrors('refund', async () => {
       const response = await this.client.post<RefundBody>(
-        '/v1/stripe/refund',
+        '/stripe/refund',
         {
           stripe_payment_intent_id: request.stripePaymentIntentId,
           order_id: request.orderId,

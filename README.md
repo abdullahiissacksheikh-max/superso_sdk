@@ -12,7 +12,7 @@ New project API keys start with `superso_dev_` or `superso_live_`. Keys issued e
 npm install supersosdk
 ```
 
-The source tree currently contains an **unpublished 0.5.2 candidate**. The package registry installation above remains the published version until the owner releases the candidate. See the Auth vNext migration notes below before using this checkout against a local upgraded backend.
+Use one client with the versioned base URL (`https://api.superso.live/v1`) for every module, payments included. See the [changelog](CHANGELOG.md) for 0.5.3 fixes.
 
 ### Auth vNext candidate migration
 
@@ -115,7 +115,7 @@ Design rules every module follows:
 
 ## OAuth (Google, Facebook)
 
-Part of the unpublished 0.5.2 candidate; needs a backend with the OAuth start/complete endpoints, and your `redirectUri` on the project's allowlist.
+Available since 0.5.2; needs your `redirectUri` on the project's allowlist.
 
 ```typescript
 import { createPkcePair } from "supersosdk";

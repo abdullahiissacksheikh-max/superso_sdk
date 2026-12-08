@@ -1,4 +1,5 @@
 import { HttpClient } from '../client/index.js';
+import { encodeSegment } from '../utils/url.js';
 import { ApiResponse } from '../types/index.js';
 import { ValidationError } from '../errors/index.js';
 import { toNotificationQuery } from './client.js';
@@ -27,7 +28,7 @@ export class SchedulesModule implements ISchedulesModule {
   /** `GET /schedules/:id` — docs/notification.md "Get Schedule". */
   get(id: string): Promise<ApiResponse<Schedule>> {
     return withNotificationErrors(
-      () => this.client.get<Schedule>(`/notifications/schedules/${encodeURIComponent(id)}`),
+      () => this.client.get<Schedule>(`/notifications/schedules/${encodeSegment(id)}`),
       ScheduleError
     );
   }
@@ -48,7 +49,7 @@ export class SchedulesModule implements ISchedulesModule {
   /** `PATCH /schedules/:id` — docs/notification.md "Update Schedule". Updatable fields: name, cron_expression, status, max_runs, variables. */
   update(id: string, request: ScheduleUpdateRequest): Promise<ApiResponse<Schedule>> {
     return withNotificationErrors(
-      () => this.client.patch<Schedule>(`/notifications/schedules/${encodeURIComponent(id)}`, request),
+      () => this.client.patch<Schedule>(`/notifications/schedules/${encodeSegment(id)}`, request),
       ScheduleError
     );
   }
@@ -56,7 +57,7 @@ export class SchedulesModule implements ISchedulesModule {
   /** `DELETE /schedules/:id` — docs/notification.md "Delete / Cancel Schedule". */
   delete(id: string): Promise<ApiResponse<NotificationActionResult>> {
     return withNotificationErrors(
-      () => this.client.delete<NotificationActionResult>(`/notifications/schedules/${encodeURIComponent(id)}`),
+      () => this.client.delete<NotificationActionResult>(`/notifications/schedules/${encodeSegment(id)}`),
       ScheduleError
     );
   }

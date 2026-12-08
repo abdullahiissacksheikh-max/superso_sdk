@@ -1,4 +1,5 @@
 import { HttpClient } from '../client/index.js';
+import { encodeSegment } from '../utils/url.js';
 import { withPaymentErrors } from './errors.js';
 import { IPaymentTransactionsModule } from './interfaces.js';
 import { normalizeTransaction, Transaction, TransactionBody } from './responses.js';
@@ -29,7 +30,7 @@ export class PaymentTransactionsModule implements IPaymentTransactionsModule {
   async get(transactionId: string, options?: CallOptions): Promise<Transaction> {
     requireNonEmptyId(transactionId, 'transactionId');
     return withPaymentErrors('lookup', async () => {
-      const response = await this.client.get<TransactionBody>(`/v1/payment/transaction/${encodeURIComponent(transactionId)}`, {
+      const response = await this.client.get<TransactionBody>(`/payment/transaction/${encodeSegment(transactionId)}`, {
         signal: options?.signal,
       });
       return normalizeTransaction(response.data);

@@ -14,7 +14,7 @@ export async function reversal(client: HttpClient, request: ReversalRequest, opt
   validateReversalRequest(request);
   return withPaymentErrors('reversal', async () => {
     const response = await client.post<PaymentResultBody>(
-      '/v1/payment/reversal',
+      '/payment/reversal',
       {
         transaction_id: request.transactionId,
         description: request.description,

@@ -18,18 +18,35 @@ export class SupersoError extends Error {
   readonly code?: string;
   readonly details?: unknown;
 
-  /** Backend policy code, when supplied in the response envelope. */
+  /**
+   * The backend's own error code (e.g. `INSUFFICIENT_PERMISSIONS`,
+   * `ACCESS_DENIED`, `ORIGIN_NOT_ALLOWED`) from the response envelope
+   * `{ success:false, error:{ code, message, retry_after, policy, details } }`.
+   * `code` stays the SDK's generic class code (`PERMISSION_ERROR`, …).
+   */
   get backendCode(): string | undefined {
-    if (!this.details || typeof this.details !== 'object') return undefined;
-    const value = (this.details as Record<string, unknown>).error;
-    return typeof value === 'string' ? value : undefined;
+    const err = envelopeError(this.details);
+    if (err && typeof err.code === 'string' && err.code) return err.code;
+    // Legacy flat shape: { error: "CODE" }.
+    const flat = this.details && typeof this.details === 'object' ? (this.details as Record<string, unknown>).error : undefined;
+    return typeof flat === 'string' ? flat : undefined;
   }
 
-  /** Server supplied retry delay. No SDK auth request is retried automatically. */
+  /** Server supplied retry delay in seconds, if any. No SDK auth request is retried automatically. */
   get retryAfterSeconds(): number | undefined {
-    if (!this.details || typeof this.details !== 'object') return undefined;
-    const value = (this.details as Record<string, unknown>).retry_after;
-    return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
+    const err = envelopeError(this.details);
+    const candidates = [err?.retry_after, this.details && typeof this.details === 'object' ? (this.details as Record<string, unknown>).retry_after : undefined];
+    for (const value of candidates) {
+      if (typeof value === 'number' && Number.isFinite(value) && value >= 0) return value;
+    }
+    return undefined;
+  }
+
+  /** For `INSUFFICIENT_PERMISSIONS`: the API key permission the operation required. */
+  get requiredPermission(): string | undefined {
+    const d = envelopeError(this.details)?.details;
+    const v = d && typeof d === 'object' ? (d as Record<string, unknown>).required_permission : undefined;
+    return typeof v === 'string' ? v : undefined;
   }
 
   constructor(options: SupersoErrorOptions) {
@@ -39,6 +56,35 @@ export class SupersoError extends Error {
     this.code = options.code;
     this.details = options.details;
     Object.setPrototypeOf(this, new.target.prototype);
+  }
+}
+
+function envelopeError(details: unknown): Record<string, unknown> | undefined {
+  if (!details || typeof details !== 'object') return undefined;
+  const err = (details as Record<string, unknown>).error;
+  return err && typeof err === 'object' ? (err as Record<string, unknown>) : undefined;
+}
+
+/**
+ * The SDK was configured incorrectly (e.g. an invalid `baseUrl`). Thrown
+ * synchronously by the constructor; no request is sent.
+ */
+export class ConfigurationError extends SupersoError {
+  constructor(message: string) {
+    super({ message, code: 'CONFIGURATION_ERROR' });
+    this.name = 'ConfigurationError';
+  }
+}
+
+/**
+ * The method has no supported public API contract and makes no request
+ * (e.g. dashboard-only notification queue statistics). Deprecated methods
+ * throw this instead of calling a route that does not exist.
+ */
+export class UnsupportedOperationError extends SupersoError {
+  constructor(message: string) {
+    super({ message, code: 'UNSUPPORTED_OPERATION' });
+    this.name = 'UnsupportedOperationError';
   }
 }
 

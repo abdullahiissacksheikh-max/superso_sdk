@@ -1,4 +1,5 @@
 import { HttpClient } from '../client/index.js';
+import { encodeSegment } from '../utils/url.js';
 import { ApiResponse } from '../types/index.js';
 import { UploadError, withStorageErrors } from './errors.js';
 import { IChunkedUploadModule } from './interfaces.js';
@@ -35,7 +36,7 @@ export class ChunkedUploadModule implements IChunkedUploadModule {
   /** `GET /v1/storage/uploads/:uploadId` (read scope) — docs/storage.md "Chunked Uploads" — get session status. */
   status(uploadId: string): Promise<ApiResponse<UploadSession>> {
     return withStorageErrors(
-      () => this.client.get<UploadSession>(`/storage/uploads/${encodeURIComponent(uploadId)}`),
+      () => this.client.get<UploadSession>(`/storage/uploads/${encodeSegment(uploadId)}`),
       UploadError
     );
   }

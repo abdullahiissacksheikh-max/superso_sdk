@@ -26,3 +26,15 @@ export function toNotificationQuery<T extends object>(
   }
   return query;
 }
+
+/**
+ * Returns `body` without an empty/absent `user_id` (0.7.0): user-scoped
+ * notification data takes the user from the access token, so `user_id` is
+ * sent only when the caller actually supplied one.
+ */
+export function withOptionalUserId<T extends { user_id?: string }>(body: T): T {
+  if (body.user_id) return body;
+  const { user_id: _omit, ...rest } = body;
+  void _omit;
+  return rest as T;
+}

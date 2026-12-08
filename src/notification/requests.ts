@@ -233,6 +233,20 @@ export interface EventStatusUpdateRequest {
   active: boolean;
 }
 
+/**
+ * `POST /events/:id/test` request body (backend `TestEventRequest`).
+ * `recipient_id` is required. `dry_run` is NOT defaulted by the backend —
+ * omit it (or send `false`) and the event is really delivered; send
+ * `dry_run: true` to only render templates and evaluate channels.
+ */
+export interface EventTestRequest {
+  recipient_id: string;
+  recipient_ref?: string;
+  context?: Record<string, unknown>;
+  channels?: NotificationChannel[];
+  dry_run?: boolean;
+}
+
 /** `GET /events/:id/history` query parameters (docs/notification.md "Event History"). */
 export interface EventHistoryParams {
   limit?: number;
@@ -262,9 +276,14 @@ export interface QueueListParams {
 
 // ── Devices ───────────────────────────────────────────────────────────────
 
-/** `POST /devices` request body (docs/notification.md "Register Device"). */
+/**
+ * `POST /devices` request body (docs/notification.md "Register Device").
+ * `user_id` is optional since 0.7.0: with a signed-in user the backend takes
+ * it from the access token (a different id → 403 `FORBIDDEN_USER`); only a
+ * trusted server key without a token names the user.
+ */
 export interface DeviceRegisterRequest {
-  user_id: string;
+  user_id?: string;
   device_token: string;
   platform: DevicePlatform;
   provider?: DeviceProviderName;
@@ -272,7 +291,11 @@ export interface DeviceRegisterRequest {
   device_model?: string;
 }
 
-/** `GET /devices` query parameters (docs/notification.md "List Devices"). */
+/**
+ * `GET /devices` query parameters (docs/notification.md "List Devices").
+ * With a signed-in user the list is that user's devices; `user_id` (another
+ * user) or a project-wide list needs a trusted server key.
+ */
 export interface DeviceListParams {
   user_id?: string;
   limit?: number;
@@ -300,14 +323,22 @@ export interface PreferenceListParams {
   offset?: number;
 }
 
-/** `GET /preferences?user_id=` query parameter (docs/notification.md "Get Preferences — User-specific"). */
+/**
+ * `GET /preferences?user_id=` query parameter (docs/notification.md "Get
+ * Preferences — User-specific"). `user_id` is optional since 0.7.0: with a
+ * signed-in user the backend takes it from the access token.
+ */
 export interface PreferenceGetParams {
-  user_id: string;
+  user_id?: string;
 }
 
-/** `PATCH /preferences` request body — `user_id` required, everything else optional (docs/notification.md "Update Preferences"). */
+/**
+ * `PATCH /preferences` request body — every field optional (docs/notification.md
+ * "Update Preferences"). `user_id` is optional since 0.7.0: with a signed-in
+ * user the backend takes it from the access token.
+ */
 export interface PreferenceUpdateRequest {
-  user_id: string;
+  user_id?: string;
   receive_notifications?: boolean;
   inapp_enabled?: boolean;
   push_enabled?: boolean;
@@ -322,9 +353,21 @@ export interface PreferenceUpdateRequest {
   badge_enabled?: boolean;
 }
 
-/** `POST /preferences/reset` request body (docs/notification.md "Reset Preferences"). */
+/**
+ * `POST /preferences/preview` request body (backend
+ * `PreviewPreferencesRequest`). `user_id` is optional: with a signed-in end
+ * user the backend takes it from the access token; send it only when a
+ * trusted server key evaluates another user.
+ */
+export interface PreferencePreviewRequest {
+  user_id?: string;
+  channel?: NotificationChannel;
+  category?: string;
+}
+
+/** `POST /preferences/reset` request body (docs/notification.md "Reset Preferences"). `user_id` optional since 0.7.0 (see `PreferenceGetParams`). */
 export interface PreferenceResetRequest {
-  user_id: string;
+  user_id?: string;
 }
 
 // ── Analytics ─────────────────────────────────────────────────────────────

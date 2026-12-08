@@ -19,6 +19,7 @@ export * from './devices.js';
 export * from './analytics.js';
 export * from './providers.js';
 export * from './queue.js';
+export * from './channels.js';
 export * from './types.js';
 export * from './interfaces.js';
 export * from './requests.js';

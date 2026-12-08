@@ -11,9 +11,10 @@ import {
   EventListParams,
   EventStatusUpdateRequest,
   EventTemplateMappingInput,
+  EventTestRequest,
   EventUpdateRequest,
 } from './requests.js';
-import { EventHistoryResult, NotificationActionResult } from './responses.js';
+import { EventHistoryResult, EventTemplatesResult, NotificationActionResult, TriggerResult } from './responses.js';
 import { EventTemplateMapping, NotificationEvent, NotificationPage } from './types.js';
 
 /**
@@ -128,6 +129,40 @@ export class NotificationEventsModule implements INotificationEventsModule {
   getHistory(id: string, params?: EventHistoryParams): Promise<ApiResponse<EventHistoryResult>> {
     return withNotificationErrors(
       () => this.client.get<EventHistoryResult>(`/notifications/events/${encodeSegment(id)}/history`, { query: toNotificationQuery(params) }),
+      EventError
+    );
+  }
+
+  /**
+   * `GET /events/:id/templates` — the event's current channel → template
+   * mappings (`{items, total}`). Added in 0.7.0.
+   */
+  templates(id: string): Promise<ApiResponse<EventTemplatesResult>> {
+    if (!id) {
+      throw new ValidationError('"id" is required.');
+    }
+    return withNotificationErrors(
+      () => this.client.get<EventTemplatesResult>(`/notifications/events/${encodeSegment(id)}/templates`),
+      EventError
+    );
+  }
+
+  /**
+   * `POST /events/:id/test` — test-fires an event for one recipient.
+   * Server-side: needs the project's `notifications.send` policy or a
+   * trusted server key. `recipient_id` is required. The backend does not
+   * default `dry_run`: pass `dry_run: true` to avoid real delivery.
+   * Added in 0.7.0.
+   */
+  test(id: string, request: EventTestRequest): Promise<ApiResponse<TriggerResult>> {
+    if (!id) {
+      throw new ValidationError('"id" is required.');
+    }
+    if (!request?.recipient_id) {
+      throw new ValidationError('"recipient_id" is required.');
+    }
+    return withNotificationErrors(
+      () => this.client.post<TriggerResult>(`/notifications/events/${encodeSegment(id)}/test`, request),
       EventError
     );
   }

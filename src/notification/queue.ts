@@ -1,4 +1,5 @@
 import { HttpClient } from '../client/index.js';
+import { ValidationError } from '../errors/index.js';
 import { encodeSegment } from '../utils/url.js';
 import { ApiResponse } from '../types/index.js';
 import { toNotificationQuery } from './client.js';
@@ -25,6 +26,21 @@ export class QueueModule implements IQueueModule {
   list(params?: QueueListParams): Promise<ApiResponse<NotificationPage<QueueItem>>> {
     return withNotificationErrors(
       () => this.client.get<NotificationPage<QueueItem>>('/notifications/queue', { query: toNotificationQuery(params) }),
+      DeliveryError
+    );
+  }
+
+  /**
+   * `POST /queue/:id/retry` — re-queues a failed item. Server-side: needs
+   * the project's `notifications.send` policy (for the signed-in user) or a
+   * trusted server key. Added in 0.7.0.
+   */
+  retry(id: string): Promise<ApiResponse<null>> {
+    if (!id) {
+      throw new ValidationError('"id" is required.');
+    }
+    return withNotificationErrors(
+      () => this.client.post<null>(`/notifications/queue/${encodeSegment(id)}/retry`),
       DeliveryError
     );
   }

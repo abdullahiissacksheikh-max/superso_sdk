@@ -2,6 +2,34 @@
 
 All notable changes to `supersosdk` are documented in this file.
 
+## 0.7.0
+
+Additive minor release: eight notification methods for backend SDK routes that had no JS method. No breaking SDK API changes. The new routes exist on current backends; the backend behaviour notes below apply regardless of SDK version.
+
+### Added
+
+- `notification.queue.retry(id)` → `POST /v1/notifications/queue/:id/retry`. Server-side: needs the project's `notifications.send` policy (for the signed-in user) or a trusted server key.
+- `notification.preferences.categories(userId?)` → `GET /v1/notifications/preferences/categories` (`PreferenceCategory[]`: `key`, `name`, `enabled`). `user_id` is sent only when given; with a signed-in user the backend takes it from the token.
+- `notification.preferences.languages()` → `GET /v1/notifications/preferences/languages` (`LanguageOption[]`).
+- `notification.preferences.preview(request?)` → `POST /v1/notifications/preferences/preview` (`PreferencePreviewRequest` → `PreferencePreviewResult`: `will_receive`, `blocked_by`, `channels`, `notes`). `user_id` is optional as above and omitted when not given.
+- `notification.getEventTemplates(id)` → `GET /v1/notifications/events/:id/templates` (`EventTemplatesResult`: `{ items, total }`).
+- `notification.testEvent(id, request)` → `POST /v1/notifications/events/:id/test` (`EventTestRequest`, `recipient_id` required; returns `TriggerResult`). Server-side (`notifications.send` policy or trusted server key). The backend does not default `dry_run` — pass `dry_run: true` to avoid real delivery.
+- `notification.channels.list()` / `.get(channel)` → `GET /v1/notifications/channels[/:channel]` (`ChannelDetail`: `channel`, `name`, `description`, `enabled`). New `NotificationChannelsModule` / `INotificationChannelsModule` (named to avoid the Realtime `ChannelsModule`).
+- Path segments are encoded and required arguments (`id`, `channel`, `recipient_id`) are validated before any request (`ValidationError`).
+- Not added on purpose: the backend compatibility aliases `PUT /events/:id`, `PUT /events/:id/templates`, `GET /inbox/users/:userId` and `GET /preferences/users/:userId`. They duplicate routes the SDK already calls (`PATCH /events/:id`, `PATCH /events/:id/templates`, `GET /inbox?user_id=`, `GET /preferences?user_id=`).
+
+### Changed (source-compatible)
+
+- `user_id` is now optional for user-scoped preferences and devices and sent only when given: `preferences.get(params?)`, `preferences.update(request?)`, `preferences.reset(request?)`, `devices.register(request)` (`device_token` and `platform` are still required) and `devices.list()`. `PreferenceGetParams`, `PreferenceUpdateRequest`, `PreferenceResetRequest` and `DeviceRegisterRequest` mark `user_id` optional. With a signed-in user, omit it.
+- `devices.update()` / `devices.unregister()` reject an empty `deviceId` with `ValidationError` before any request (previously an asynchronous `ProviderError`).
+- Docs: `preferences.list()` / `listAll()` are project-wide listings for a trusted server key; with a user token use `preferences.get()`.
+- Errors (unchanged mapping, now tested): 403 `TRUSTED_KEY_REQUIRED` → `TrustedKeyRequiredError` and 401 `MISSING_ACCESS_TOKEN` → `UserTokenRequiredError` pass through unchanged; 403 `FORBIDDEN_USER` and 415 `UNSUPPORTED_MEDIA_TYPE` stay in the module error class (`ProviderError` for preferences/devices) with `status` and `backendCode` set.
+
+### Security notes (backend behaviour)
+- **Notification preferences and devices** are user-scoped like the inbox. With a signed-in user the user id comes from the access token; a different `user_id` → 403 `FORBIDDEN_USER`, and another user's device → 404. Without a token a trusted server key may name any user. `GET /preferences/all` (project-wide) needs a trusted server key (403 `TRUSTED_KEY_REQUIRED`). Request bodies must be JSON objects (otherwise 415 `UNSUPPORTED_MEDIA_TYPE`; the SDK always sends JSON).
+- **Applies even in report-only projects:** `FORBIDDEN_USER`, `TRUSTED_KEY_REQUIRED` for a signed-in (non-trusted) caller of `preferences/all`, and the 415. Only key-only calls without a user token depend on the enforcement mode: report-only projects continue (logged, `X-Superso-Policy: would-deny notifications.user_data`); enforced projects answer 401 `MISSING_ACCESS_TOKEN` (or 403 `TRUSTED_KEY_REQUIRED` for project-wide lists).
+- **Payments:** reading a user's payment (`transaction`, `status`, Stripe `paymentIntents.get`, `customers.get`) requires that user's access token or a trusted / `payments:server` key. A public key without a user token now gets 404 for a user's payment (the 0.5.4 key-only transition reads are removed).
+
 ## 0.6.0
 
 Minor release with breaking changes for misconfigured apps and removed no-op methods (ARCH-10, with backend ARCH-08). Requires a backend with ARCH-08 deployed for `auth.users.create()`, the typed policy errors and token-bound inbox behaviour.

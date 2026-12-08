@@ -6,7 +6,13 @@
  * the `T`.
  */
 
-import { NotificationChannel, NotificationEvent, NotificationProviderName, QueueItem } from './types.js';
+import {
+  EventTemplateMapping,
+  NotificationChannel,
+  NotificationEvent,
+  NotificationProviderName,
+  QueueItem,
+} from './types.js';
 
 // ── Send ──────────────────────────────────────────────────────────────────
 
@@ -96,6 +102,12 @@ export interface EventHistoryResult {
   offset: number;
 }
 
+/** `data` payload of `GET /events/:id/templates` — the event's current channel → template mappings. */
+export interface EventTemplatesResult {
+  items: EventTemplateMapping[];
+  total: number;
+}
+
 // ── Inbox ─────────────────────────────────────────────────────────────────
 
 /** `data` payload of `GET /inbox/count` (docs/notification.md "Inbox Counts"). */
@@ -122,3 +134,18 @@ export interface NotificationActionResult {
 
 /** `data` payload of `POST /preferences/reset` (docs/notification.md "Reset Preferences" — returns platform defaults). */
 export type PreferenceResetResult = Record<string, unknown>;
+
+/**
+ * `data` payload of `POST /preferences/preview` (backend
+ * `PreviewPreferencesResponse`) — what the preference gate would do for
+ * this user/channel/category, without sending anything.
+ */
+export interface PreferencePreviewResult {
+  will_receive: boolean;
+  /** Skip reason when `will_receive` is false. */
+  blocked_by?: string;
+  /** Per-channel enabled state. */
+  channels: Record<string, boolean>;
+  /** Human-readable explanations. */
+  notes: string[];
+}

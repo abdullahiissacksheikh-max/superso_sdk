@@ -345,11 +345,36 @@ export interface TimezoneOption {
   label: string;
 }
 
+/** `{value, label}` option returned by `GET /preferences/languages`. */
+export interface LanguageOption {
+  value: string;
+  label: string;
+}
+
+/** One notification category returned by `GET /preferences/categories` with its state for the user. */
+export interface PreferenceCategory {
+  key: string;
+  name: string;
+  /** Current state of this category for the user. */
+  enabled: boolean;
+}
+
 /** `{value, label, description}` option returned by `GET /preferences/frequencies` (docs/notification.md "Get Delivery Frequencies"). */
 export interface DeliveryFrequencyOption {
   value: DeliveryFrequency;
   label: string;
   description: string;
+}
+
+// ── Channels ──────────────────────────────────────────────────────────────
+
+/** One delivery channel as returned by `GET /channels` / `GET /channels/:channel` (backend `ChannelDetail`). */
+export interface ChannelDetail {
+  channel: NotificationChannel;
+  name: string;
+  description: string;
+  /** Whether the channel is enabled in the project's settings. */
+  enabled: boolean;
 }
 
 // ── Providers ─────────────────────────────────────────────────────────────

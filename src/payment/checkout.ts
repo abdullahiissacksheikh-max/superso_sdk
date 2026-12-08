@@ -5,6 +5,7 @@ import { CreateCheckoutSessionRequest } from './requests.js';
 import { CheckoutSessionBody, normalizeCheckoutSession } from './responses.js';
 import { CallOptions, CheckoutSession } from './types.js';
 import { validateCreateCheckoutSessionRequest } from './validators.js';
+import { paymentRequestOptions } from './options.js';
 
 /**
  * CheckoutModule — `payment.stripe.checkout` (docs/payment-gateways/stripe.md
@@ -48,7 +49,7 @@ export class CheckoutModule implements IStripeCheckoutModule {
           customer_id: request.customerId,
           metadata: request.metadata,
         },
-        { signal: options?.signal }
+        paymentRequestOptions(options)
       );
       return normalizeCheckoutSession(response.data);
     });

@@ -5,6 +5,7 @@ import { CreateRefundRequest } from './requests.js';
 import { normalizeRefund, RefundBody } from './responses.js';
 import { CallOptions, Refund } from './types.js';
 import { validateCreateRefundRequest } from './validators.js';
+import { paymentRequestOptions } from './options.js';
 
 /**
  * RefundsModule — `payment.stripe.refunds` (docs/payment-gateways/stripe.md
@@ -12,9 +13,11 @@ import { validateCreateRefundRequest } from './validators.js';
  * `backend/internal/modules/stripe/sdk/routes/sdk_routes.go`.
  *
  * Supports both full and partial refunds — omit `amountMinor` for a full
- * refund. `orderId` is always sent and used server-side as the
- * idempotency key (`"refund_" + orderId`), so retrying a `create()` call
- * with the same `orderId` never creates a duplicate refund.
+ * refund. Since 0.5.4 every call carries an `Idempotency-Key` header
+ * (`options.idempotencyKey`, or a new random key per call): pass the same
+ * key to retry one refund safely; two different partial refunds of one
+ * order are never confused. Requires a trusted server key
+ * (`payments:server` scope) — never call it from a browser or mobile app.
  *
  * `list()` is intentionally NOT implemented here — refund listing exists
  * only via `GET /api/v1/projects/:projectId/stripe/refunds`, Admin-JWT
@@ -35,7 +38,7 @@ export class RefundsModule implements IStripeRefundsModule {
           amount_minor: request.amountMinor,
           reason: request.reason,
         },
-        { signal: options?.signal }
+        paymentRequestOptions(options, true)
       );
       return normalizeRefund(response.data);
     });

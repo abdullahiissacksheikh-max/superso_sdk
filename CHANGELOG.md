@@ -2,6 +2,19 @@
 
 All notable changes to `supersosdk` are documented in this file.
 
+## 0.5.4
+
+Backward-compatible additions for the backend payment hardening (ARCH-07). Requires a backend with ARCH-07 deployed; against an older backend the new fields and header are ignored.
+
+- **Trusted amounts:** `purchase`, `preauthorize`, `hpp.purchase` and `stripe.paymentIntents.create` accept `order: { collection, docId }`. The server reads the price from that database document (the collection must deny writes to end users) and ignores the client amount; `amount`/`amountMinor` become optional when `order` is given.
+- **Idempotency:** payment calls accept `options.idempotencyKey` (sent as `Idempotency-Key`); the backend uses it for refund, reversal, commit, cancel and Stripe refunds — reuse it to retry one of those safely. `stripe.refunds.create` sends a new key per call when none is given, so two partial refunds of one order are never merged. Purchases, holds and HPP sessions are de-duplicated by `referenceId` alone; `PaymentResult.idempotentReplay` is `true` when the server returned the stored result of an earlier identical request.
+- **Server-only operations:** refunds, reversals, commit, cancel and Stripe capture/cancel/refund now need a server key with the `payments:server` scope; other keys get `403 TRUSTED_KEY_REQUIRED`. Never call them from a browser or mobile app.
+- **Error codes:** new `PaymentErrorCodes` constants for `error.backendCode` (`TRUSTED_KEY_REQUIRED`, `INVALID_TRANSACTION_STATE`, `REFUND_EXCEEDS_ORIGINAL`, `CURRENCY_MISMATCH`, `IDEMPOTENCY_KEY_REUSED`, `IN_PROGRESS`, `PAYMENT_NOT_RECORDED`, `CALLBACK_HOST_NOT_ALLOWED`, `RATE_LIMITED`, `ORDER_NOT_PAYABLE`).
+- **Types:** `amount` / `amountMinor` on the purchase, preauthorize, HPP and PaymentIntent request types are now optional (an `order` may replace them); code that reads these fields as `number` under `strict` needs a check. Call sites that build requests are unaffected.
+- **Errors:** a purchase failure re-thrown as `PurchaseError` keeps the real HTTP status (404/503 were reported as 402).
+- Reads (`transaction`, `status`, Stripe `paymentIntents.get`, `customers.get`): a signed-in user never sees another user's payment; non-server keys get a masked phone number and no provider raw data. Reading a user's payment with a key and no user token still works but is deprecated (response `Deprecation` header) and will need a `payments:server` key in 0.6.0.
+- A repeated purchase with the same `referenceId` returns the stored result only for the same caller, amount, currency and phone; otherwise `409 IDEMPOTENCY_KEY_REUSED`. An HPP retry returns the same `hppUrl`.
+
 ## 0.5.3
 
 Backward-compatible fixes (ARCH-05). Canonical configuration: one client with `baseUrl: "https://api.superso.live/v1"` and your project API key.

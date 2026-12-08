@@ -5,6 +5,7 @@ import { HPPPurchaseRequest, HPPRefundRequest } from './requests.js';
 import { HPPPurchase, HPPRefund, normalizePaymentResult, PaymentResultBody } from './responses.js';
 import { CallOptions } from './types.js';
 import { validateHPPPurchaseRequest, validateHPPRefundRequest } from './validators.js';
+import { orderWire, paymentRequestOptions } from './options.js';
 
 /**
  * HPPModule — `payment.hpp` (docs/payment-gateways/waafipay.md "Hosted
@@ -31,6 +32,7 @@ export class HPPModule implements IHPPModule {
         {
           account_no: request.accountNo,
           amount: request.amount,
+          order: orderWire(request.order),
           currency: request.currency,
           invoice_id: request.invoiceId,
           reference_id: request.referenceId,
@@ -38,7 +40,7 @@ export class HPPModule implements IHPPModule {
           success_callback_url: request.successCallbackUrl,
           failure_callback_url: request.failureCallbackUrl,
         },
-        { signal: options?.signal }
+        paymentRequestOptions(options)
       );
       return normalizePaymentResult(response.data);
     });
@@ -55,7 +57,7 @@ export class HPPModule implements IHPPModule {
           amount: request.amount,
           description: request.description,
         },
-        { signal: options?.signal }
+        paymentRequestOptions(options)
       );
       return normalizePaymentResult(response.data);
     });

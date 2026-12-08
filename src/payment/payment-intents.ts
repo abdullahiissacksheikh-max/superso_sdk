@@ -6,6 +6,7 @@ import { CapturePaymentIntentRequest, PaymentIntentRequest } from './requests.js
 import { normalizePaymentIntent, PaymentIntentBody } from './responses.js';
 import { CallOptions, PaymentIntent } from './types.js';
 import { validateCapturePaymentIntentRequest, validatePaymentIntentRequest } from './validators.js';
+import { orderWire, paymentRequestOptions } from './options.js';
 
 /**
  * PaymentIntentsModule — `payment.stripe.paymentIntents`
@@ -30,6 +31,7 @@ export class PaymentIntentsModule implements IStripePaymentIntentsModule {
         '/stripe/payment-intents',
         {
           amount_minor: request.amountMinor,
+          order: orderWire(request.order),
           currency: request.currency,
           order_id: request.orderId,
           customer_id: request.customerId,
@@ -37,7 +39,7 @@ export class PaymentIntentsModule implements IStripePaymentIntentsModule {
           description: request.description,
           metadata: request.metadata,
         },
-        { signal: options?.signal }
+        paymentRequestOptions(options)
       );
       return normalizePaymentIntent(response.data);
     });
@@ -61,7 +63,7 @@ export class PaymentIntentsModule implements IStripePaymentIntentsModule {
       const response = await this.client.post<PaymentIntentBody>(
         `/stripe/payment-intents/${encodeSegment(piId)}/capture`,
         { amount_to_capture: request?.amountToCapture },
-        { signal: options?.signal }
+        paymentRequestOptions(options)
       );
       return normalizePaymentIntent(response.data);
     });
@@ -74,7 +76,7 @@ export class PaymentIntentsModule implements IStripePaymentIntentsModule {
       const response = await this.client.post<PaymentIntentBody>(
         `/stripe/payment-intents/${encodeSegment(piId)}/cancel`,
         undefined,
-        { signal: options?.signal }
+        paymentRequestOptions(options)
       );
       return normalizePaymentIntent(response.data);
     });

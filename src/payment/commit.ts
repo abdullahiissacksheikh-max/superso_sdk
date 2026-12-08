@@ -4,6 +4,7 @@ import { normalizePaymentResult, PaymentResult, PaymentResultBody } from './resp
 import { CommitRequest } from './requests.js';
 import { CallOptions } from './types.js';
 import { validateCommitRequest } from './validators.js';
+import { paymentRequestOptions } from './options.js';
 
 /**
  * `POST /v1/payment/commit` — capture funds previously reserved by
@@ -19,7 +20,7 @@ export async function commit(client: HttpClient, request: CommitRequest, options
         transaction_id: request.transactionId,
         description: request.description,
       },
-      { signal: options?.signal }
+      paymentRequestOptions(options)
     );
     return normalizePaymentResult(response.data);
   });

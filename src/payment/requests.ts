@@ -27,11 +27,27 @@ import {
  * fields that look meaningful but do nothing.
  */
 
+/**
+ * A protected database document that holds the trusted price (0.5.4,
+ * backend ARCH-07). The server reads `amount` (WaafiPay, major units) or
+ * `amount_minor` (Stripe), optional `currency`, optional `user_id` (must be
+ * the signed-in caller) and `paid` from it; the client amount is ignored.
+ * The collection's rules must deny create/update/delete to end users,
+ * otherwise the server answers `422 ORDER_NOT_PAYABLE`.
+ */
+export interface OrderReference {
+  collection: string;
+  docId: string;
+}
+
 /** `POST /v1/payment/purchase` — direct mobile-money charge. */
 export interface PurchaseRequest {
   /** WaafiPay wallet/phone number to charge (e.g. `"252615000000"`). Sent as `account_no`. */
   accountNo: string;
-  amount: number;
+  /** Required unless `order` is given (then the server takes the amount from the order). */
+  amount?: number;
+  /** Trusted amount from a protected order document (0.5.4). */
+  order?: OrderReference;
   /**
    * ISO 4217 currency code, e.g. `"USD"`, `"SOS"`. Optional — the backend is
    * the single source of truth for currency: when omitted, it resolves the
@@ -56,7 +72,10 @@ export interface ReversalRequest {
 /** `POST /v1/payment/preauthorize` — reserve funds without deducting them. */
 export interface PreauthorizeRequest {
   accountNo: string;
-  amount: number;
+  /** Required unless `order` is given. */
+  amount?: number;
+  /** Trusted amount from a protected order document (0.5.4). */
+  order?: OrderReference;
   /**
    * ISO 4217 currency code, e.g. `"USD"`, `"SOS"`. Optional — the backend
    * resolves the merchant's configured gateway currency when omitted,
@@ -82,7 +101,10 @@ export interface CancelRequest {
 /** `POST /v1/payment/hpp/purchase` — create a Hosted Payment Page session. */
 export interface HPPPurchaseRequest {
   accountNo: string;
-  amount: number;
+  /** Required unless `order` is given. */
+  amount?: number;
+  /** Trusted amount from a protected order document (0.5.4). */
+  order?: OrderReference;
   /**
    * ISO 4217 currency code, e.g. `"USD"`, `"SOS"`. Optional — the backend
    * resolves the merchant's configured gateway currency when omitted,
@@ -149,7 +171,10 @@ export interface AdminSaveGatewayRequest {
 
 /** `POST /v1/stripe/payment-intents`. */
 export interface PaymentIntentRequest {
-  amountMinor: number;
+  /** Required unless `order` is given (then the server reads `amount_minor` from the order). */
+  amountMinor?: number;
+  /** Trusted amount from a protected order document (0.5.4). */
+  order?: OrderReference;
   /**
    * ISO 4217 currency code, e.g. `"usd"`, `"eur"`. Optional — the backend
    * resolves the merchant's configured gateway currency when omitted,

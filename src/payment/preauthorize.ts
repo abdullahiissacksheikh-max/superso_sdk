@@ -4,6 +4,7 @@ import { normalizePaymentResult, PaymentResult, PaymentResultBody } from './resp
 import { PreauthorizeRequest } from './requests.js';
 import { CallOptions } from './types.js';
 import { validatePreauthorizeRequest } from './validators.js';
+import { orderWire, paymentRequestOptions } from './options.js';
 
 /**
  * `POST /v1/payment/preauthorize` — reserve funds on a customer's wallet
@@ -19,11 +20,12 @@ export async function preauthorize(client: HttpClient, request: PreauthorizeRequ
       {
         account_no: request.accountNo,
         amount: request.amount,
+        order: orderWire(request.order),
         currency: request.currency,
         reference_id: request.referenceId,
         description: request.description,
       },
-      { signal: options?.signal }
+      paymentRequestOptions(options)
     );
     return normalizePaymentResult(response.data);
   });

@@ -36,6 +36,14 @@ import { Gateway } from './responses.js';
 export interface CallOptions {
   /** Aborts the request early, e.g. `controller.abort()` on unmount, or `AbortSignal.timeout(ms)`. */
   signal?: AbortSignal;
+  /**
+   * Sent as the `Idempotency-Key` header (0.5.4). The backend uses it for
+   * refund, reversal, commit and cancel (WaafiPay) and Stripe refunds: reuse
+   * the same key to retry one of those safely. Purchases, holds and HPP
+   * sessions are de-duplicated by `referenceId` alone. For Stripe refunds the
+   * SDK generates a key per call when none is given.
+   */
+  idempotencyKey?: string;
 }
 
 /** Alias matching the mission's requested `StripeGateway` type name — `payment.gateway.get({ gateway: 'stripe' })` and `payment.stripe.gateway.get()` both resolve to the same shared `Gateway` shape (`publishableKey` populated for Stripe). */

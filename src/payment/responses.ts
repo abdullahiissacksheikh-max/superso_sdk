@@ -75,6 +75,8 @@ export interface PaymentResult {
   httpStatus?: number;
   /** Raw, gateway-specific fields not otherwise modeled above. */
   raw?: Record<string, unknown>;
+  /** True when the server returned the stored result of an earlier identical request (no new charge; 0.5.4). */
+  idempotentReplay?: boolean;
 }
 
 /** Alias matching the mission's requested `PurchaseResponse` type name — `purchase()` returns exactly a `PaymentResult`. */
@@ -130,6 +132,7 @@ export interface PaymentResultBody {
   provider_error_code?: string;
   http_status?: number;
   raw?: Record<string, unknown>;
+  idempotent_replay?: boolean;
 }
 
 /** Raw wire shape of `model.PaymentTransaction`, exactly as returned by `GET /v1/payment/transaction/:id`. */
@@ -170,6 +173,7 @@ export function normalizePaymentResult(body: PaymentResultBody): PaymentResult {
     providerErrorCode: body.provider_error_code,
     httpStatus: body.http_status,
     raw: body.raw,
+    idempotentReplay: body.idempotent_replay,
   };
 }
 

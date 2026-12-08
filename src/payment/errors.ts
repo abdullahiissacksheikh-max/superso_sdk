@@ -13,6 +13,42 @@ import { SupersoError, SupersoErrorOptions } from '../errors/index.js';
  * exactly (400 and 401, confirmed by `mapSDKErr`).
  */
 
+/**
+ * Backend error codes of the payment routes (0.5.4, backend ARCH-07), read
+ * through `error.backendCode`. HTTP status in brackets.
+ *
+ * - `TRUSTED_KEY_REQUIRED` [403] refund, reversal, commit, cancel and Stripe
+ *   capture/cancel/refund need a server key with the `payments:server` scope
+ *   (`error.requiredPermission`).
+ * - `INVALID_TRANSACTION_STATE` [409] the original is not approved, or the
+ *   hold was already committed/cancelled.
+ * - `REFUND_EXCEEDS_ORIGINAL` [422] refunds would exceed the original amount.
+ * - `CURRENCY_MISMATCH` [422] currency differs from the original.
+ * - `IDEMPOTENCY_KEY_REUSED` [409] the reference or key was already used for
+ *   a different request (another user, amount, currency or phone).
+ * - `IN_PROGRESS` [409] an identical request is still being processed or its
+ *   outcome is not yet known; retry later with the same reference/key.
+ * - `PAYMENT_NOT_RECORDED` [503] the server could not record the attempt;
+ *   the provider was not called.
+ * - `CALLBACK_HOST_NOT_ALLOWED` [422] HPP callback URL is not https or not
+ *   in the gateway's allowed hosts.
+ * - `RATE_LIMITED` [429] too many payment prompts.
+ * - `ORDER_NOT_PAYABLE` [422] the `order` document is missing, paid, owned by
+ *   another user, or its collection is not write-protected.
+ */
+export const PaymentErrorCodes = {
+  TRUSTED_KEY_REQUIRED: 'TRUSTED_KEY_REQUIRED',
+  INVALID_TRANSACTION_STATE: 'INVALID_TRANSACTION_STATE',
+  REFUND_EXCEEDS_ORIGINAL: 'REFUND_EXCEEDS_ORIGINAL',
+  CURRENCY_MISMATCH: 'CURRENCY_MISMATCH',
+  IDEMPOTENCY_KEY_REUSED: 'IDEMPOTENCY_KEY_REUSED',
+  IN_PROGRESS: 'IN_PROGRESS',
+  PAYMENT_NOT_RECORDED: 'PAYMENT_NOT_RECORDED',
+  CALLBACK_HOST_NOT_ALLOWED: 'CALLBACK_HOST_NOT_ALLOWED',
+  RATE_LIMITED: 'RATE_LIMITED',
+  ORDER_NOT_PAYABLE: 'ORDER_NOT_PAYABLE',
+} as const;
+
 /** Base class for every error specific to the Payment module. */
 export class PaymentError extends SupersoError {
   constructor(options: SupersoErrorOptions) {
@@ -31,8 +67,8 @@ export class PaymentGatewayError extends PaymentError {
 
 /** `purchase()` was declined, timed out, or cancelled by the customer (HTTP 402 — `ErrWaafiDeclined`/`ErrWaafiTimeout`/`ErrWaafiCancelled`). Carries the partial `PaymentResult` the gateway returned, if any, in `details`. */
 export class PurchaseError extends PaymentError {
-  constructor(message: string, details?: unknown) {
-    super({ message, status: 402, code: 'PURCHASE_ERROR', details });
+  constructor(message: string, details?: unknown, status = 402) {
+    super({ message, status, code: 'PURCHASE_ERROR', details });
     this.name = 'PurchaseError';
   }
 }
@@ -110,7 +146,8 @@ export async function withPaymentErrors<T>(operation: 'purchase' | 'reversal' | 
         throw new PaymentTimeoutError(message, details);
       }
       if (status === 404 || status === 503) {
-        if (operation === 'purchase') throw new PurchaseError(message, details);
+        // 0.5.4: keep the real status (404 / 503 PAYMENT_NOT_RECORDED).
+        if (operation === 'purchase') throw new PurchaseError(message, details, status);
         if (operation === 'reversal') throw new ReversalError(message, status, details);
         if (operation === 'authorization') throw new AuthorizationError(message, status, details);
         throw new PaymentGatewayError(message, status, details);

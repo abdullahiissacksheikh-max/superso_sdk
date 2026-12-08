@@ -5,6 +5,7 @@ import { CreateSetupIntentRequest } from './requests.js';
 import { normalizeSetupIntent, SetupIntentBody } from './responses.js';
 import { CallOptions, SetupIntent } from './types.js';
 import { validateCreateSetupIntentRequest } from './validators.js';
+import { paymentRequestOptions } from './options.js';
 
 /**
  * SetupIntentsModule — `payment.stripe.setupIntents`
@@ -32,7 +33,7 @@ export class SetupIntentsModule implements IStripeSetupIntentsModule {
           stripe_customer_id: request.stripeCustomerId,
           usage: request.usage,
         },
-        { signal: options?.signal }
+        paymentRequestOptions(options)
       );
       return normalizeSetupIntent(response.data);
     });

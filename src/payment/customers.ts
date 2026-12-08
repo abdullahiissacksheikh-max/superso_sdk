@@ -6,6 +6,7 @@ import { CreateCustomerRequest } from './requests.js';
 import { CustomerBody, normalizeCustomer } from './responses.js';
 import { CallOptions, Customer } from './types.js';
 import { requireNonEmptyId, validateCreateCustomerRequest } from './validators.js';
+import { paymentRequestOptions } from './options.js';
 
 /**
  * CustomersModule — `payment.stripe.customers` (docs/payment-gateways/stripe.md
@@ -36,7 +37,7 @@ export class CustomersModule implements IStripeCustomersModule {
           internal_user_id: request.internalUserId,
           metadata: request.metadata,
         },
-        { signal: options?.signal }
+        paymentRequestOptions(options)
       );
       return normalizeCustomer(response.data);
     });

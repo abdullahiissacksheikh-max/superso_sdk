@@ -9,6 +9,7 @@ import {
   CreateSetupIntentRequest,
   HPPPurchaseRequest,
   HPPRefundRequest,
+  OrderReference,
   PaymentIntentRequest,
   PreauthorizeRequest,
   PurchaseRequest,
@@ -36,6 +37,18 @@ export function requireNonEmptyId(value: unknown, field: string): void {
   requireNonEmptyString(value, field);
 }
 
+/** An order reference replaces the client amount (0.5.4). */
+function requireAmountOrOrder(amount: unknown, order: OrderReference | undefined, field = 'amount'): void {
+  if (order !== undefined) {
+    if (!order || typeof order !== 'object') throw new ValidationError('"order" must be { collection, docId }.');
+    requireNonEmptyString(order.collection, 'order.collection');
+    requireNonEmptyString(order.docId, 'order.docId');
+    if (amount !== undefined) requirePositiveAmount(amount, field);
+    return;
+  }
+  requirePositiveAmount(amount, field);
+}
+
 function requirePositiveAmount(amount: unknown, field = 'amount'): void {
   if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) {
     throw new ValidationError(`"${field}" is required and must be a number greater than zero.`);
@@ -57,7 +70,7 @@ function optionalNonEmptyString(value: unknown, field: string): void {
 
 export function validatePurchaseRequest(request: PurchaseRequest): void {
   requireNonEmptyString(request.accountNo, 'accountNo');
-  requirePositiveAmount(request.amount);
+  requireAmountOrOrder(request.amount, request.order);
   optionalNonEmptyString(request.currency, 'currency');
   // The backend requires a reference; invoice_id is accepted in its place.
   if (!nonEmpty((request as { referenceId?: string }).referenceId) && !nonEmpty((request as { invoiceId?: string }).invoiceId)) {
@@ -71,7 +84,7 @@ export function validateReversalRequest(request: ReversalRequest): void {
 
 export function validatePreauthorizeRequest(request: PreauthorizeRequest): void {
   requireNonEmptyString(request.accountNo, 'accountNo');
-  requirePositiveAmount(request.amount);
+  requireAmountOrOrder(request.amount, request.order);
   optionalNonEmptyString(request.currency, 'currency');
   if (!nonEmpty((request as { referenceId?: string }).referenceId)) {
     throw new ValidationError('"referenceId" is required: the server uses it to identify the payment.');
@@ -88,7 +101,7 @@ export function validateCancelRequest(request: CancelRequest): void {
 
 export function validateHPPPurchaseRequest(request: HPPPurchaseRequest): void {
   requireNonEmptyString(request.accountNo, 'accountNo');
-  requirePositiveAmount(request.amount);
+  requireAmountOrOrder(request.amount, request.order);
   optionalNonEmptyString(request.currency, 'currency');
   // The backend requires a reference; invoice_id is accepted in its place.
   if (!nonEmpty((request as { referenceId?: string }).referenceId) && !nonEmpty((request as { invoiceId?: string }).invoiceId)) {
@@ -119,7 +132,7 @@ export function validateStatusLookupParams(params: StatusLookupParams): void {
 // merchant gateway config -> "usd" default) when omitted.
 
 export function validatePaymentIntentRequest(request: PaymentIntentRequest): void {
-  requirePositiveAmount(request.amountMinor, 'amountMinor');
+  requireAmountOrOrder(request.amountMinor, request.order, 'amountMinor');
   optionalNonEmptyString(request.currency, 'currency');
   requireNonEmptyString(request.orderId, 'orderId');
 }

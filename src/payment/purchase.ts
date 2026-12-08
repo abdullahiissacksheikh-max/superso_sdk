@@ -4,6 +4,7 @@ import { normalizePaymentResult, PaymentResult, PaymentResultBody } from './resp
 import { PurchaseRequest } from './requests.js';
 import { CallOptions } from './types.js';
 import { validatePurchaseRequest } from './validators.js';
+import { orderWire, paymentRequestOptions } from './options.js';
 
 /**
  * `POST /v1/payment/purchase` — direct WaafiPay mobile-money charge
@@ -18,12 +19,13 @@ export async function purchase(client: HttpClient, request: PurchaseRequest, opt
       {
         account_no: request.accountNo,
         amount: request.amount,
+        order: orderWire(request.order),
         currency: request.currency,
         invoice_id: request.invoiceId,
         reference_id: request.referenceId,
         description: request.description,
       },
-      { signal: options?.signal }
+      paymentRequestOptions(options)
     );
     return normalizePaymentResult(response.data);
   });

@@ -4,6 +4,7 @@ import { normalizePaymentResult, PaymentResult, PaymentResultBody } from './resp
 import { CancelRequest } from './requests.js';
 import { CallOptions } from './types.js';
 import { validateCancelRequest } from './validators.js';
+import { paymentRequestOptions } from './options.js';
 
 /**
  * `POST /v1/payment/cancel` — release a hold previously reserved by
@@ -19,7 +20,7 @@ export async function cancel(client: HttpClient, request: CancelRequest, options
         transaction_id: request.transactionId,
         description: request.description,
       },
-      { signal: options?.signal }
+      paymentRequestOptions(options)
     );
     return normalizePaymentResult(response.data);
   });

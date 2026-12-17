@@ -1,6 +1,6 @@
 {
   "name": "supersosdk",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Official unified TypeScript SDK for Superso Core (Auth, Database, Storage, Realtime, Media, Notifications, Payment, AI).",
   "main": "dist/index.js",
   "module": "dist/index.js",
@@ -16,7 +16,7 @@
     "prepack": "npm run build",
     "pretest": "node -e \"require('fs').rmSync('.test-build',{recursive:true,force:true})\" && tsc -p tsconfig.test.json",
     "test": "node --test \".test-build/tests/**/*.test.js\"",
-    "postbuild": "node -e \"require('node:fs').writeFileSync('dist/package.json', JSON.stringify({type:'module'}) + '\\\\n')\""
+    "postbuild": "node -e \"require('node:fs').writeFileSync('dist/package.json', JSON.stringify({type:'module'}) + '\\n')\""
   },
   "keywords": [
     "superso",
@@ -36,5 +36,87 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/abdullahiissacksheikh-max/superso_sdk.git"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./management": {
+      "types": "./dist/management.d.ts",
+      "default": "./dist/management.js"
+    },
+    "./dist/src/ai": {
+      "types": "./dist/src/ai/index.d.ts",
+      "default": "./dist/src/ai/index.js"
+    },
+    "./dist/src/auth": {
+      "types": "./dist/src/auth/index.d.ts",
+      "default": "./dist/src/auth/index.js"
+    },
+    "./dist/src/client": {
+      "types": "./dist/src/client/index.d.ts",
+      "default": "./dist/src/client/index.js"
+    },
+    "./dist/src/config": {
+      "types": "./dist/src/config/index.d.ts",
+      "default": "./dist/src/config/index.js"
+    },
+    "./dist/src/database": {
+      "types": "./dist/src/database/index.d.ts",
+      "default": "./dist/src/database/index.js"
+    },
+    "./dist/src/errors": {
+      "types": "./dist/src/errors/index.d.ts",
+      "default": "./dist/src/errors/index.js"
+    },
+    "./dist/src/interfaces": {
+      "types": "./dist/src/interfaces/index.d.ts",
+      "default": "./dist/src/interfaces/index.js"
+    },
+    "./dist/src/media": {
+      "types": "./dist/src/media/index.d.ts",
+      "default": "./dist/src/media/index.js"
+    },
+    "./dist/src/notification": {
+      "types": "./dist/src/notification/index.d.ts",
+      "default": "./dist/src/notification/index.js"
+    },
+    "./dist/src/payment": {
+      "types": "./dist/src/payment/index.d.ts",
+      "default": "./dist/src/payment/index.js"
+    },
+    "./dist/src/realtime": {
+      "types": "./dist/src/realtime/index.d.ts",
+      "default": "./dist/src/realtime/index.js"
+    },
+    "./dist/src/storage": {
+      "types": "./dist/src/storage/index.d.ts",
+      "default": "./dist/src/storage/index.js"
+    },
+    "./dist/src/types": {
+      "types": "./dist/src/types/index.d.ts",
+      "default": "./dist/src/types/index.js"
+    },
+    "./dist/src/utils": {
+      "types": "./dist/src/utils/index.d.ts",
+      "default": "./dist/src/utils/index.js"
+    },
+    "./dist/*.js": "./dist/*.js",
+    "./dist/*.d.ts": "./dist/*.d.ts",
+    "./dist/*.json": "./dist/*.json",
+    "./dist/*.map": "./dist/*.map",
+    "./dist/*": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    },
+    "./*": "./*"
+  },
+  "typesVersions": {
+    "*": {
+      "management": [
+        "dist/management.d.ts"
+      ]
+    }
   }
 }

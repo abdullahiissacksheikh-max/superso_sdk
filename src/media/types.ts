@@ -82,6 +82,10 @@ export interface MediaSession {
   host_left_at?: string;
   host_leave_timeout_sec: number;
   last_activity_at?: string;
+  /** Capability profile frozen at session creation (F04). Present after session start. */
+  capability_snapshot?: CapabilitiesResponse;
+  /** When true, host-succession offer is sent to the next-eligible participant when the host leaves (F05). */
+  opt_in_succession: boolean;
   created_by?: string;
   created_at: string;
   updated_at: string;
@@ -175,6 +179,8 @@ export interface MediaParticipant {
   left_at?: string;
   last_seen_at?: string;
   duration_sec: number;
+  /** True while this participant holds an unanswered host-succession offer (F05). */
+  succession_offered?: boolean;
 }
 
 /** Server-computed connection quality of a participant (`telemetry.connectionQuality()`). */
@@ -280,6 +286,8 @@ export interface DailyMediaUsage {
   peak_concurrent_participants: number;
   total_bandwidth_bytes: number;
   total_errors: number;
+  /** Policy-dropped packets accumulated from track-end events (F03/F07). */
+  total_dropped_packets: number;
   updated_at: string;
 }
 
@@ -461,6 +469,46 @@ export interface PermissionSnapshot {
   is_muted: boolean;
   is_pinned: boolean;
   is_spotlighted: boolean;
+}
+
+// ── Capabilities (F04) ───────────────────────────────────────────────────
+
+/** Feature flags returned by `GET /media/capabilities`. */
+export interface CapabilityFeatures {
+  webrtc: boolean;
+  voice_rooms: boolean;
+  screen_share: boolean;
+  waiting_room: boolean;
+  moderation: boolean;
+  analytics: boolean;
+  audit: boolean;
+  recording: boolean;
+  broadcast: boolean;
+  e2ee: boolean;
+}
+
+/** Hard limits returned by `GET /media/capabilities`. */
+export interface CapabilityLimits {
+  max_sessions: number;
+  max_publishers_per_session: number;
+  max_participants_per_session: number;
+  max_session_duration_sec: number;
+  max_video_bitrate_kbps: number;
+  max_audio_bitrate_kbps: number;
+}
+
+/**
+ * `dto.CapabilitiesResponse` — project capability profile (`GET /media/capabilities`).
+ * This is an immutable snapshot of what the project can do at the time it
+ * is called; sessions also carry a frozen snapshot recorded at creation.
+ */
+export interface CapabilitiesResponse {
+  profile: string;
+  version: number;
+  codecs: string[];
+  features: CapabilityFeatures;
+  limits: CapabilityLimits;
+  turn_secret_configured: boolean;
 }
 
 // ── Signaling ────────────────────────────────────────────────────────────

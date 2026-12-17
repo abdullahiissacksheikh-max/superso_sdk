@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { platformSource } from './platform-source';
 import { test } from 'node:test';
 import { EventsModule, MEDIA_CANONICAL_EVENTS, MEDIA_EVENT_NAMES, MediaEventPayloadMap, MediaRealtimeClient } from '../src/media';
 
@@ -28,6 +28,23 @@ const BACKEND_ALL_EVENTS = [
   'breakout.participant_left',
   'waiting.participant_joined', 'waiting.admitted', 'waiting.rejected', 'waiting.banned',
   'attendance.joined', 'attendance.left', 'speaker_queue.updated', 'speaker_queue.promoted', 'speaker_queue.done',
+  // F05 opt-in succession
+  'succession.offered', 'succession.accepted', 'succession.declined',
+  // F06 calling lifecycle
+  'call.invited', 'call.accepted', 'call.declined', 'call.missed', 'call.cancelled',
+  // F09 recording consent and processing jobs
+  'recording.consent_requested', 'recording.consent_updated', 'recording.started', 'recording.stopped',
+  'job.created', 'job.state_changed', 'job.done', 'job.failed',
+  // F10 viewer leases
+  'viewer.lease_expiring',
+  // F12 E2EE key announcement
+  'e2ee.key_announced', 'e2ee.epoch_changed',
+  // F12 RTMP ingest
+  'rtmp.source_live', 'rtmp.source_ended',
+  // F12 AI pipeline
+  'ai.job_requested', 'ai.job_cancelled', 'ai.job_completed', 'ai.job_failed',
+  // F12 SIP telephony
+  'sip.leg_dialing', 'sip.leg_connected', 'sip.leg_ended',
 ] as const;
 
 // Compile-time: the payload map has exactly the backend's event names —
@@ -44,9 +61,9 @@ test('MEDIA_EVENT_NAMES equals backend AllEvents (same names, same order)', () =
 
 // (compiled to .test-build/tests/) When the SDK is checked out inside the platform monorepo, compare against
 // the live Go source as well, so the copy above can never silently go stale.
-const GO_EVENTS = resolve(__dirname, '../../../backend/internal/modules/media/service/events.go');
-test('backend events.go AllEvents matches (monorepo checkout)', { skip: !existsSync(GO_EVENTS) }, () => {
-  const src = readFileSync(GO_EVENTS, 'utf8');
+const GO_EVENTS = platformSource('backend/internal/modules/media/service/events.go');
+test('backend events.go AllEvents matches (monorepo checkout)', { skip: GO_EVENTS.skip }, () => {
+  const src = readFileSync(GO_EVENTS.path, 'utf8');
   const consts = new Map<string, string>();
   for (const m of src.matchAll(/^\s*(Ev\w+)\s*=\s*"([^"]+)"/gm)) consts.set(m[1], m[2]);
   const block = src.slice(src.indexOf('var AllEvents = []string{'));

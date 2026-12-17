@@ -18,6 +18,12 @@ export const MEDIA_SELF_ACTIONS = [
   'request-screen',
   'cancel-request',
   'stop-screen-share',
+  // F05 opt-in succession
+  'accept-succession',
+  'decline-succession',
+  // F06 calling lifecycle
+  'accept-call',
+  'decline-call',
 ] as const;
 
 export type MediaSelfAction = (typeof MEDIA_SELF_ACTIONS)[number];
@@ -106,6 +112,40 @@ export class PermissionsModule implements IPermissionsModule {
   /** `POST …/stop-screen-share` (W, P). */
   stopScreenShare(sessionId: string, participantId: string, options?: ParticipantCallOptions): Promise<SelfServiceResult> {
     return this.self(sessionId, participantId, 'stop-screen-share', undefined, options);
+  }
+
+  /**
+   * `POST …/accept-succession` (W, P) — accept a host-succession offer (F05).
+   * Returns 409 when no offer is pending for this participant.
+   */
+  acceptSuccession(sessionId: string, participantId: string, options?: ParticipantCallOptions): Promise<SelfServiceResult> {
+    return this.self(sessionId, participantId, 'accept-succession', undefined, options);
+  }
+
+  /**
+   * `POST …/decline-succession` (W, P) — decline a host-succession offer (F05).
+   * Returns 409 when no offer is pending for this participant.
+   */
+  declineSuccession(sessionId: string, participantId: string, options?: ParticipantCallOptions): Promise<SelfServiceResult> {
+    return this.self(sessionId, participantId, 'decline-succession', undefined, options);
+  }
+
+  // ── F06 calling lifecycle ─────────────────────────────────────────────────
+
+  /**
+   * `POST …/accept-call` (W, P) — accept the pending ring invite directed at
+   * this participant (F06 calling lifecycle).
+   */
+  async acceptCall(sessionId: string, participantId: string, options?: ParticipantCallOptions): Promise<SelfServiceResult> {
+    return this.self(sessionId, participantId, 'accept-call', undefined, options);
+  }
+
+  /**
+   * `POST …/decline-call` (W, P) — decline the pending ring invite directed at
+   * this participant (F06 calling lifecycle).
+   */
+  async declineCall(sessionId: string, participantId: string, options?: ParticipantCallOptions): Promise<SelfServiceResult> {
+    return this.self(sessionId, participantId, 'decline-call', undefined, options);
   }
 
   /** `GET /media/sessions/:sessionId/permission-requests` (R, U, H) — pending requests. */

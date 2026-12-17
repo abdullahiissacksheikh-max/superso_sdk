@@ -1,0 +1,38 @@
+[
+  {
+    "created_at": "2026-12-17T01:46:30.731955+03:00",
+    "finished_at": "2026-12-17T01:46:30.742288+03:00",
+    "id": "b9d47279-2339-45d0-b3d8-fb2b16407a41",
+    "metadata": {},
+    "project_id": "4175fe16-b1a0-427f-9509-c52397491fd6",
+    "provider": "internal",
+    "purpose": "summary",
+    "result_ref": {
+      "action_items": [
+        "smoke test"
+      ],
+      "summary": "Release agreed",
+      "topics": [
+        "release"
+      ]
+    },
+    "session_id": "a09b2c18-67bc-4bed-a6f3-61ffab9d1b3e",
+    "started_at": "2026-12-17T01:46:30.737969+03:00",
+    "state": "completed",
+    "updated_at": "2026-12-17T01:46:30.742288+03:00"
+  },
+  {
+    "created_at": "2026-12-17T01:46:30.769813+03:00",
+    "error_message": "ai gateway: answer is not the requested JSON: invalid character 'I' looking for beginning of value",
+    "finished_at": "2026-12-17T01:46:30.772509+03:00",
+    "id": "2e308fd1-64ee-4f16-bedb-ea0c5ae12a77",
+    "metadata": {},
+    "project_id": "4175fe16-b1a0-427f-9509-c52397491fd6",
+    "provider": "internal",
+    "purpose": "moderation",
+    "session_id": "a09b2c18-67bc-4bed-a6f3-61ffab9d1b3e",
+    "started_at": "2026-12-17T01:46:30.771313+03:00",
+    "state": "failed",
+    "updated_at": "2026-12-17T01:46:30.772509+03:00"
+  }
+]

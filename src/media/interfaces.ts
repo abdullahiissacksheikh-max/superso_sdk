@@ -46,6 +46,7 @@ import {
 import {
   BreakoutRoomParticipant,
   BreakoutRoomWithParticipants,
+  CapabilitiesResponse,
   ConnectionQuality,
   MediaOverview,
   MediaParticipant,
@@ -133,10 +134,12 @@ export interface IMediaAnalyticsModule {
   overview(): Promise<MediaOverview>;
 }
 
-/** `GET` / `PUT /media/settings` (update requires a delete-scope server key). */
+/** `GET` / `PUT /media/settings` and `GET /media/capabilities` (update requires a delete-scope server key). */
 export interface ISettingsModule {
   get(): Promise<MediaSettings>;
   update(request: UpdateMediaSettingsRequest): Promise<MediaSettings>;
+  /** `GET /media/capabilities` (R) — project capability profile (F04). */
+  getCapabilities(): Promise<CapabilitiesResponse>;
 }
 
 /** Host moderation — `POST /media/sessions/:sessionId/participants/:participantId/<action>` (W, U, H). */
@@ -187,6 +190,10 @@ export interface IPermissionsModule {
     options?: ParticipantCallOptions
   ): Promise<SelfServiceResult>;
   stopScreenShare(sessionId: string, participantId: string, options?: ParticipantCallOptions): Promise<SelfServiceResult>;
+  /** `POST …/accept-succession` (W, P) — accept a host-succession offer (F05). */
+  acceptSuccession(sessionId: string, participantId: string, options?: ParticipantCallOptions): Promise<SelfServiceResult>;
+  /** `POST …/decline-succession` (W, P) — decline a host-succession offer (F05). */
+  declineSuccession(sessionId: string, participantId: string, options?: ParticipantCallOptions): Promise<SelfServiceResult>;
   listRequests(sessionId: string): Promise<ListPermissionRequestsResult>;
   audit(sessionId: string, params?: MediaPageParams): Promise<PermissionAuditResult>;
 }

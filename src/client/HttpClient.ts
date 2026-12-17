@@ -1,6 +1,6 @@
 import { SupersoConfig } from '../config/index.js';
 import { ApiResponse, HttpMethod, RequestOptions } from '../types/index.js';
-import { errorFromResponse, NetworkError } from '../errors/index.js';
+import { errorFromResponse, NetworkError, SupersoError } from '../errors/index.js';
 import { buildQueryString } from '../utils/index.js';
 
 /**
@@ -146,16 +146,16 @@ export class HttpClient {
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), this.config.timeoutMs);
-    // Honour both the caller's signal and the SDK timeout (previously a
-    // caller signal replaced the timeout).
-    const anyFn = (AbortSignal as unknown as { any?: (signals: AbortSignal[]) => AbortSignal }).any;
-    const signal = options?.signal
-      ? typeof anyFn === 'function'
-        ? anyFn([options.signal, controller.signal])
-        : options.signal
-      : controller.signal;
+    // Honour both the caller's signal and the SDK timeout by forwarding
+    // caller abort events to the controller; works in all environments.
+    const callerSignal = options?.signal;
+    const abort = () => controller.abort();
+    callerSignal?.addEventListener('abort', abort, { once: true });
+    if (callerSignal?.aborted) controller.abort();
+    const signal = controller.signal;
 
     let response: Response;
+    let text: string;
     try {
       response = await fetch(url, {
         method,
@@ -163,22 +163,40 @@ export class HttpClient {
         body: body === undefined ? undefined : isFormData ? (body as FormData) : JSON.stringify(body),
         signal,
       });
+      text = await response.text();
     } catch (err) {
-      clearTimeout(timeout);
       // fetch() rejects with a bare TypeError ("Failed to fetch" / "Load failed")
       // for transport failures AND for requests the browser blocks (CORS
       // preflight, mixed content). Name the operation so the failing request
       // can be found; the path carries ids only (credentials travel in headers).
       const reason = err instanceof Error ? err.message : 'Network request failed.';
       throw new NetworkError(`${method} ${path} failed before a response was received: ${reason}`, err);
+    } finally {
+      clearTimeout(timeout);
+      callerSignal?.removeEventListener('abort', abort);
     }
-    clearTimeout(timeout);
 
-    const text = await response.text();
     const json = text ? safeJsonParse(text) : undefined;
 
     if (!response.ok) {
       throw errorFromResponse(response.status, extractErrorMessage(json, response.statusText), json);
+    }
+
+    // Only the application Functions routes bind a success status to a
+    // receipt kind. Preserve the established transport for other services.
+    const invoke = method === 'POST' && /^\/functions\/[^/]+\/invoke$/.test(path);
+    const cancelExecution = method === 'POST' && /^\/functions\/executions\/[^/]+\/cancel$/.test(path);
+    const readExecution = method === 'GET' && /^\/functions\/executions\/[^/]+(?:\/result)?$/.test(path);
+    if (invoke || cancelExecution || readExecution) {
+      const envelope = json as { success?: unknown; message?: unknown; data?: { kind?: unknown } } | null;
+      const kind = envelope?.data?.kind;
+      let expected: number | undefined = cancelExecution ? 202 : 200;
+      if (invoke) {
+        expected = kind === 'accepted' ? 202 : kind === 'completed' ? 200 : undefined;
+      }
+      if (envelope?.success !== true || typeof envelope.message !== 'string' || response.status !== expected) {
+        throw new SupersoError({message:'Invalid Functions response.', code:'INVALID_RESPONSE'});
+      }
     }
 
     return (json ?? { success: true, message: '', data: undefined }) as ApiResponse<T>;

@@ -69,11 +69,26 @@ export interface CreateSessionRequest {
   expires_at?: string;
   metadata?: Record<string, unknown>;
   /**
+   * When `true`, the server sends a host-succession offer to the next-eligible
+   * participant when the host leaves, instead of relying solely on the
+   * host-leave timeout (F05).
+   */
+  opt_in_succession?: boolean;
+  /**
    * Owning end user when a trusted server creates the session on a user's
    * behalf (no end-user JWT on the request). Ignored when the request
    * carries an end-user access token — that user is the owner.
    */
   host_user_id?: string;
+  /**
+   * F06 — only effective when `session_mode` is `"call"`. List of end-user IDs
+   * to invite (ring). Invites are created immediately after session creation.
+   */
+  invite_subjects?: string[];
+  /**
+   * F06 — ring deadline in seconds (default 60). 0 = use server default.
+   */
+  call_ring_deadline_sec?: number;
 }
 
 /** `dto.UpdateSessionRequest` — partial update. */
@@ -251,6 +266,30 @@ export interface UpdateMediaSettingsRequest {
   moderation_enabled?: boolean;
   analytics_enabled?: boolean;
   audit_enabled?: boolean;
+}
+
+// ── F09 Recording consent ────────────────────────────────────────────────────
+
+export interface SetConsentRequest {
+  consent_state: 'pending' | 'granted' | 'denied' | 'withdrawn';
+  scope?: string[];
+  participant_id?: string;
+  user_id?: string;
+}
+
+export interface CreateJobRequest {
+  /** Individual exports need a trusted source_ref containing capture_id and participant_id. */
+  job_type: 'record_composite' | 'record_individual' | 'transcode' | 'package_hls';
+  source_ref?: Record<string, unknown>;
+  max_retries?: number;
+}
+
+// ── F10 Viewer leases ─────────────────────────────────────────────────────────
+
+export interface IssueViewerLeaseRequest {
+  delivery_type?: 'hls';
+  participant_id?: string;
+  job_id?: string;
 }
 
 // ── Per-call options ────────────────────────────────────────────────────

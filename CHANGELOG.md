@@ -2,7 +2,7 @@
 
 ## 0.8.0 (unpublished candidate)
 
-> **Production availability on superso.live (0.8.0):** Auth, Database, Realtime, Notifications, Payments, AI and Management APIs are live. Storage is live once the project storage provider is configured. Functions activate after worker qualification. **Media APIs (calls, SFU rooms, recording, RTMP/SIP ingest, live HLS, Media AI jobs, encrypted media) are NOT yet available on superso.live**: the Media service is a separate future milestone. Calls to Media endpoints return 404 until then. Self-hosted deployments running the Media service are unaffected.
+> **Production availability on superso.live (0.8.0):** Auth, Database, Realtime, Notifications, Payments, AI and Management APIs are live. Storage is live once the project storage provider is configured. Functions activate after worker qualification. **Media APIs (calls, SFU rooms, recording, RTMP/SIP ingest, live HLS, Media AI jobs, encrypted media) are NOT yet available on superso.live**: the Media service is a separate future milestone. Some Media control routes respond (with authentication), but media transport, recording and processing will not function until then. Do not build production features on Media yet. Self-hosted deployments running the Media service are unaffected.
 
 
 ### Core storage

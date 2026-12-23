@@ -24,6 +24,9 @@ export interface ListFilesResult {
  * `{success, message}` envelope).
  */
 export interface StorageActionResult {
-  success: boolean;
+  /** `true` once the bucket or file is deleted. This is what the API returns. */
+  deleted?: boolean;
+  /** @deprecated Never sent by the API. Use {@link deleted}. */
+  success?: boolean;
   message?: string;
 }

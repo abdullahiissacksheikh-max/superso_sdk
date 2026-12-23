@@ -93,7 +93,8 @@ export interface StorageFile {
   provider: StorageProviderName;
   provider_id?: string;
   provider_url?: string;
-  cdn_url: string;
+  /** Absent when the project's storage provider has no public URL for the file. */
+  cdn_url?: string;
   thumbnail_url?: string | null;
   width?: number | null;
   height?: number | null;

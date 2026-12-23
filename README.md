@@ -10,7 +10,7 @@ Modeled after SDKs like Firebase, Supabase, Appwrite, Clerk, and Stripe: configu
 New project API keys start with `superso_dev_` or `superso_live_`. Keys issued earlier with `sp_test_` or `sp_live_` keep working; the prefix is never proof of environment or authority.
 
 
-> **Production availability on superso.live (0.8.0):** Auth, Database, Realtime, Notifications, Payments, AI and Management APIs are live. Storage is live once the project storage provider is configured. Functions activate after worker qualification. **Media APIs (calls, SFU rooms, recording, RTMP/SIP ingest, live HLS, Media AI jobs, encrypted media) are NOT yet available on superso.live**: the Media service is a separate future milestone. Some Media control routes respond (with authentication), but media transport, recording and processing will not function until then. Do not build production features on Media yet. Self-hosted deployments running the Media service are unaffected.
+> **Production availability on superso.live (0.8.0):** Auth, Database, Realtime, Notifications, Payments, AI and Management APIs are live. Storage is live once the project storage provider is configured. **Functions are NOT yet available on superso.live.** Calls to them fail until a later platform release. **Media APIs (calls, SFU rooms, recording, RTMP/SIP ingest, live HLS, Media AI jobs, encrypted media) are NOT yet available on superso.live**: the Media service is a separate future milestone. Some Media control routes respond (with authentication), but media transport, recording and processing will not function until then. Do not build production features on Media yet. Self-hosted deployments running the Media service are unaffected.
 
 ## Installation
 

@@ -83,4 +83,22 @@ export interface InitiateUploadRequest {
   mime_type: string;
   total_size: number;
   chunk_size: number;
+  path?: string;
+  tags?: string[];
+  metadata?: Record<string, unknown>;
+}
+
+// ── File access tokens ────────────────────────────────────────────────────────
+
+/**
+ * Options for `storage.file.createToken()`.
+ * Maps onto `POST /v1/storage/files/:fileId/tokens`.
+ */
+export interface CreateTokenOptions {
+  /** TTL in seconds (default 3600). */
+  expiresIn?: number;
+  /** Maximum allowed downloads (omit for unlimited). */
+  maxDownloads?: number;
+  /** IP addresses allowed to use this token. */
+  ipWhitelist?: string[];
 }

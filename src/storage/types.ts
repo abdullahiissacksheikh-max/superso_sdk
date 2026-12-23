@@ -129,17 +129,8 @@ export interface UploadSession {
   updated_at: string;
 }
 
-// ── Reference-only types (Admin API — no SDK method exposes these) ────────
-
-/**
- * A per-file signed URL access token (docs/storage.md "Signed URL Tokens
- * (per-file)" — Token object). Managed exclusively via the Admin Dashboard
- * API (`Authorization: Bearer <admin_jwt>`); there is no `X-API-Key` route
- * for creating, listing, or revoking these, so `storage.tokens` is not
- * exposed by this SDK. Declared here only so a type is available for any
- * `SignedToken` object a consumer application obtains through another
- * channel.
- */
+/** A private download token minted by storage.file.createToken under storage.manage.
+ * Treat signed_url as a bearer credential. Listing and revoking remain dashboard operations. */
 export interface StorageSignedToken {
   id: string;
   file_id: string;

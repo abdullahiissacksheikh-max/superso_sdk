@@ -34,3 +34,24 @@ declare module 'node:path' {
 }
 
 declare const __dirname: string;
+
+// Preserve real Node Buffer slices and Ed25519 test fixtures on clean checkouts.
+// Tests must not depend on ambient @types/node in a developer's home directory.
+interface NodeTestBuffer extends Uint8Array {
+  toString(encoding?: 'base64url'): string;
+}
+
+declare const Buffer: {
+  from(data: Uint8Array | string, encoding?: 'base64url'): NodeTestBuffer;
+  alloc(size: number): NodeTestBuffer;
+  concat(buffers: readonly Uint8Array[]): NodeTestBuffer;
+};
+
+declare module 'node:crypto' {
+  interface PrivateTestKey { readonly type: 'private' }
+  export function generateKeyPairSync(algorithm: 'ed25519'): {
+    privateKey: PrivateTestKey;
+    publicKey: { export(options: { format: 'jwk' }): JsonWebKey };
+  };
+  export function sign(algorithm: null, data: Uint8Array, key: PrivateTestKey): NodeTestBuffer;
+}

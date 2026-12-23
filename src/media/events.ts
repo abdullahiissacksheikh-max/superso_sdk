@@ -120,6 +120,42 @@ export const MEDIA_CANONICAL_EVENTS = [
   'speaker_queue.updated',
   'speaker_queue.promoted',
   'speaker_queue.done',
+  // F05 opt-in succession
+  'succession.offered',
+  'succession.accepted',
+  'succession.declined',
+  // F06 calling lifecycle
+  'call.invited',
+  'call.accepted',
+  'call.declined',
+  'call.missed',
+  'call.cancelled',
+  // F09 recording consent and processing jobs
+  'recording.consent_requested',
+  'recording.consent_updated',
+  'recording.started',
+  'recording.stopped',
+  'job.created',
+  'job.state_changed',
+  'job.done',
+  'job.failed',
+  // F10 viewer lease
+  'viewer.lease_expiring',
+  // F12 E2EE key announcement
+  'e2ee.key_announced',
+  'e2ee.epoch_changed',
+  // F12 RTMP ingest
+  'rtmp.source_live',
+  'rtmp.source_ended',
+  // F12 AI pipeline
+  'ai.job_requested',
+  'ai.job_cancelled',
+  'ai.job_completed',
+  'ai.job_failed',
+  // F12 SIP telephony
+  'sip.leg_dialing',
+  'sip.leg_connected',
+  'sip.leg_ended',
 ] as const;
 
 /**
@@ -133,6 +169,8 @@ export const MEDIA_EVENT_NAMES = MEDIA_CANONICAL_EVENTS;
 
 /** Every Media event carries `session_id`. */
 export interface MediaEventBase {
+  /** Stable worker transition ID for duplicate delivery across reconnects. */
+  event_id?: string;
   session_id: string;
 }
 
@@ -266,6 +304,87 @@ export interface MediaEventPayloadMap {
   'speaker_queue.updated': MediaEventBase & { queue: SpeakerQueueEntry[] };
   'speaker_queue.promoted': MediaEventBase & { entry_id: string; participant_id: string };
   'speaker_queue.done': MediaEventBase & { entry_id: string; participant_id: string };
+
+  // F05 opt-in succession
+  /** Sent to the participant who is being offered the host role. */
+  'succession.offered': MediaEventBase & { offered_participant_id: string };
+  /** Sent to all participants when a succession offer is accepted. */
+  'succession.accepted': ParticipantEventPayload & { new_host_participant_id: string };
+  /** Sent to all participants when a succession offer is declined. */
+  'succession.declined': ParticipantEventPayload;
+
+  // F09 recording consent and processing jobs
+  /** Sent when a participant's recording consent is requested. */
+  'recording.consent_requested': MediaEventBase & { participant_id: string };
+  /** Sent when a participant's consent state changes. */
+  'recording.consent_updated': MediaEventBase & {
+    participant_id: string | null;
+    consent_state: 'pending' | 'granted' | 'denied' | 'withdrawn';
+    scope: string[];
+  };
+  /** Sent when the server starts capturing the session. Show participants that they are recorded. */
+  'recording.started': MediaEventBase & { breakout_room_id?: string };
+  /** Sent when the server stops capturing the session. */
+  'recording.stopped': MediaEventBase & { breakout_room_id?: string };
+  /** Sent when a processing job is created. */
+  'job.created': MediaEventBase & { job_id: string; job_type: string };
+  /** Sent whenever a job transitions state. */
+  'job.state_changed': MediaEventBase & {
+    job_id: string;
+    job_type: string;
+    state: 'pending' | 'claimed' | 'running' | 'done' | 'failed' | 'cancelled';
+    progress_pct: number | null;
+  };
+  /** Sent when a processing job completes successfully. */
+  'job.done': MediaEventBase & { job_id: string; job_type: string; result_ref: Record<string, unknown> | null };
+  /** Sent when a processing job fails. */
+  'job.failed': MediaEventBase & {
+    job_id: string;
+    job_type: string;
+    error_message: string | null;
+    retry_count: number;
+  };
+  // F10 viewer leases
+  /** Sent ~10 s before a viewer lease expires. */
+  'viewer.lease_expiring': MediaEventBase & { lease_token: string; expires_at: string };
+  // F12 E2EE key announcement
+  /** Sent when a participant announces a public key (epoch=0 initial key). */
+  'e2ee.key_announced': MediaEventBase & { participant_id: string; epoch: number; algorithm: string };
+  /** Sent when a participant rekeys (epoch > 0). */
+  'e2ee.epoch_changed': MediaEventBase & { participant_id: string; epoch: number; algorithm: string };
+  // F12 RTMP ingest
+  /** Sent when an RTMP source starts streaming. */
+  'rtmp.source_live': MediaEventBase & { rtmp_source_id: string; name: string; state?: import('./responses.js').RtmpState };
+  /** Sent when an RTMP source stops streaming. */
+  'rtmp.source_ended': MediaEventBase & { rtmp_source_id: string; name: string; state?: import('./responses.js').RtmpState };
+  // F12 AI pipeline
+  /** Sent when an AI pipeline job is created. */
+  'ai.job_requested': MediaEventBase & { ai_job_id: string; purpose: string };
+  /** Sent when an AI pipeline job is cancelled. */
+  'ai.job_cancelled': MediaEventBase & { ai_job_id: string };
+  /** Sent when an AI pipeline job completes. */
+  'ai.job_completed': MediaEventBase & { ai_job_id: string; purpose: string };
+  /** Sent when an AI pipeline job fails. */
+  'ai.job_failed': MediaEventBase & { ai_job_id: string; error_message?: string };
+  // F12 SIP telephony
+  /** Sent when a SIP leg starts dialing. */
+  'sip.leg_dialing': MediaEventBase & { sip_leg_id: string; direction: string; phone_number: string };
+  /** Sent when a SIP leg connects. */
+  'sip.leg_connected': MediaEventBase & { sip_leg_id: string; state?: import('./responses.js').SipLegState };
+  /** Sent when a SIP leg ends. */
+  'sip.leg_ended': MediaEventBase & { sip_leg_id: string; state?: import('./responses.js').SipLegState };
+
+  // F06 calling lifecycle
+  /** Sent to each invitee when a call session starts and they are invited. */
+  'call.invited': MediaEventBase & { invite_id: string; invitee_id: string; deadline: string };
+  /** Sent to all participants when an invitee accepts the call. */
+  'call.accepted': MediaEventBase & { invite_id: string; invitee_id: string; participant_id: string };
+  /** Sent to all participants when an invitee declines the call. */
+  'call.declined': MediaEventBase & { invite_id: string; invitee_id: string; participant_id: string };
+  /** Sent to all participants when a pending invite passes its ring deadline. */
+  'call.missed': MediaEventBase & { invite_id: string; invitee_id: string };
+  /** Sent to all participants when the call session is terminated before acceptance. */
+  'call.cancelled': MediaEventBase;
 }
 
 export type MediaEventName = keyof MediaEventPayloadMap;
@@ -672,6 +791,138 @@ export class EventsModule {
   }
   onSpeakerQueueDone(sessionId: string, handler: MediaEventHandler<'speaker_queue.done'>): MediaUnsubscribe {
     return this.on(sessionId, 'speaker_queue.done', handler);
+  }
+
+  // ── F05 opt-in succession ─────────────────────────────────────────────
+
+  /** Fires when this participant is offered the host role (succession.offered). */
+  onSuccessionOffered(sessionId: string, handler: MediaEventHandler<'succession.offered'>): MediaUnsubscribe {
+    return this.on(sessionId, 'succession.offered', handler);
+  }
+  /** Fires when a succession offer is accepted and a new host is set (succession.accepted). */
+  onSuccessionAccepted(sessionId: string, handler: MediaEventHandler<'succession.accepted'>): MediaUnsubscribe {
+    return this.on(sessionId, 'succession.accepted', handler);
+  }
+  /** Fires when a succession offer is declined (succession.declined). */
+  onSuccessionDeclined(sessionId: string, handler: MediaEventHandler<'succession.declined'>): MediaUnsubscribe {
+    return this.on(sessionId, 'succession.declined', handler);
+  }
+
+  // ── F06 calling lifecycle ─────────────────────────────────────────────
+
+  /** Fires when this participant receives a ring invitation (call.invited). */
+  onCallInvited(sessionId: string, handler: MediaEventHandler<'call.invited'>): MediaUnsubscribe {
+    return this.on(sessionId, 'call.invited', handler);
+  }
+  /** Fires when an invitee accepts the call (call.accepted). */
+  onCallAccepted(sessionId: string, handler: MediaEventHandler<'call.accepted'>): MediaUnsubscribe {
+    return this.on(sessionId, 'call.accepted', handler);
+  }
+  /** Fires when an invitee declines the call (call.declined). */
+  onCallDeclined(sessionId: string, handler: MediaEventHandler<'call.declined'>): MediaUnsubscribe {
+    return this.on(sessionId, 'call.declined', handler);
+  }
+  /** Fires when a pending invite passes its ring deadline (call.missed). */
+  onCallMissed(sessionId: string, handler: MediaEventHandler<'call.missed'>): MediaUnsubscribe {
+    return this.on(sessionId, 'call.missed', handler);
+  }
+  /** Fires when the call session is terminated before acceptance (call.cancelled). */
+  onCallCancelled(sessionId: string, handler: MediaEventHandler<'call.cancelled'>): MediaUnsubscribe {
+    return this.on(sessionId, 'call.cancelled', handler);
+  }
+
+  // ── F09 Recording consent and processing jobs ────────────────────────────
+  /** Fires when a participant's recording consent is requested. */
+  onConsentRequested(sessionId: string, handler: MediaEventHandler<'recording.consent_requested'>): MediaUnsubscribe {
+    return this.on(sessionId, 'recording.consent_requested', handler);
+  }
+  /** Fires when a participant's recording consent changes. */
+  onConsentUpdated(sessionId: string, handler: MediaEventHandler<'recording.consent_updated'>): MediaUnsubscribe {
+    return this.on(sessionId, 'recording.consent_updated', handler);
+  }
+  /** Fires when server-side recording starts. */
+  onRecordingStarted(sessionId: string, handler: MediaEventHandler<'recording.started'>): MediaUnsubscribe {
+    return this.on(sessionId, 'recording.started', handler);
+  }
+  /** Fires when server-side recording stops. */
+  onRecordingStopped(sessionId: string, handler: MediaEventHandler<'recording.stopped'>): MediaUnsubscribe {
+    return this.on(sessionId, 'recording.stopped', handler);
+  }
+  /** Fires when a processing job is created. */
+  onJobCreated(sessionId: string, handler: MediaEventHandler<'job.created'>): MediaUnsubscribe {
+    return this.on(sessionId, 'job.created', handler);
+  }
+  /** Fires when a processing job changes state. */
+  onJobStateChanged(sessionId: string, handler: MediaEventHandler<'job.state_changed'>): MediaUnsubscribe {
+    return this.on(sessionId, 'job.state_changed', handler);
+  }
+  /** Fires when a processing job finishes successfully. */
+  onJobDone(sessionId: string, handler: MediaEventHandler<'job.done'>): MediaUnsubscribe {
+    return this.on(sessionId, 'job.done', handler);
+  }
+  /** Fires when a processing job fails. */
+  onJobFailed(sessionId: string, handler: MediaEventHandler<'job.failed'>): MediaUnsubscribe {
+    return this.on(sessionId, 'job.failed', handler);
+  }
+
+  // ── F10 Viewer leases ────────────────────────────────────────────────────
+  /** Fires ~10 s before a viewer lease expires so clients can renew. */
+  onViewerLeaseExpiring(sessionId: string, handler: MediaEventHandler<'viewer.lease_expiring'>): MediaUnsubscribe {
+    return this.on(sessionId, 'viewer.lease_expiring', handler);
+  }
+
+  // F12 E2EE key announcement
+
+  /** Fires when a participant announces their initial public key (epoch=0). */
+  onE2EEKeyAnnounced(sessionId: string, handler: MediaEventHandler<'e2ee.key_announced'>): MediaUnsubscribe {
+    return this.on(sessionId, 'e2ee.key_announced', handler);
+  }
+
+  /** Fires when a participant rekeys (epoch > 0). */
+  onE2EEEpochChanged(sessionId: string, handler: MediaEventHandler<'e2ee.epoch_changed'>): MediaUnsubscribe {
+    return this.on(sessionId, 'e2ee.epoch_changed', handler);
+  }
+
+  // ── F12 RTMP ingest ──────────────────────────────────────────────────────
+  /** Fires when an RTMP source starts streaming live. */
+  onRtmpSourceLive(sessionId: string, handler: MediaEventHandler<'rtmp.source_live'>): MediaUnsubscribe {
+    return this.on(sessionId, 'rtmp.source_live', handler);
+  }
+  /** Fires when an RTMP source stops streaming. */
+  onRtmpSourceEnded(sessionId: string, handler: MediaEventHandler<'rtmp.source_ended'>): MediaUnsubscribe {
+    return this.on(sessionId, 'rtmp.source_ended', handler);
+  }
+
+  // ── F12 AI pipeline ──────────────────────────────────────────────────────
+  /** Fires when an AI pipeline job is created. */
+  onAIJobRequested(sessionId: string, handler: MediaEventHandler<'ai.job_requested'>): MediaUnsubscribe {
+    return this.on(sessionId, 'ai.job_requested', handler);
+  }
+  /** Fires when an AI pipeline job is cancelled. */
+  onAIJobCancelled(sessionId: string, handler: MediaEventHandler<'ai.job_cancelled'>): MediaUnsubscribe {
+    return this.on(sessionId, 'ai.job_cancelled', handler);
+  }
+  /** Fires when an AI pipeline job completes. */
+  onAIJobCompleted(sessionId: string, handler: MediaEventHandler<'ai.job_completed'>): MediaUnsubscribe {
+    return this.on(sessionId, 'ai.job_completed', handler);
+  }
+  /** Fires when an AI pipeline job fails. */
+  onAIJobFailed(sessionId: string, handler: MediaEventHandler<'ai.job_failed'>): MediaUnsubscribe {
+    return this.on(sessionId, 'ai.job_failed', handler);
+  }
+
+  // ── F12 SIP telephony ────────────────────────────────────────────────────
+  /** Fires when a SIP leg starts dialing. */
+  onSipLegDialing(sessionId: string, handler: MediaEventHandler<'sip.leg_dialing'>): MediaUnsubscribe {
+    return this.on(sessionId, 'sip.leg_dialing', handler);
+  }
+  /** Fires when a SIP leg connects. */
+  onSipLegConnected(sessionId: string, handler: MediaEventHandler<'sip.leg_connected'>): MediaUnsubscribe {
+    return this.on(sessionId, 'sip.leg_connected', handler);
+  }
+  /** Fires when a SIP leg ends. */
+  onSipLegEnded(sessionId: string, handler: MediaEventHandler<'sip.leg_ended'>): MediaUnsubscribe {
+    return this.on(sessionId, 'sip.leg_ended', handler);
   }
 
   disconnect(): void {

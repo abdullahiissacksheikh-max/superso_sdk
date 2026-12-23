@@ -26,7 +26,7 @@ export type MediaSessionEndedReason =
 export type MediaSessionVisibility = 'public' | 'private' | 'invite_only' | 'password_protected';
 
 /** `model.SessionMode` — drives the publish policy (contract §6). */
-export type MediaSessionMode = 'conference' | 'classroom' | 'webinar' | 'voice';
+export type MediaSessionMode = 'conference' | 'classroom' | 'webinar' | 'voice' | 'call';
 
 /** `model.ParticipantRole` — the role a participant last connected with. */
 export type ParticipantRole = 'publisher' | 'subscriber' | 'moderator';

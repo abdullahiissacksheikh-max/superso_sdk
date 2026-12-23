@@ -1,15 +1,18 @@
 import { HttpClient } from '../client/index.js';
-import { sessionParticipantPath, sessionPath, toMediaQuery } from './client.js';
+import { seg, sessionParticipantPath, sessionPath, toMediaQuery } from './client.js';
 import { withMediaErrors } from './errors.js';
 import { ISessionsModule } from './interfaces.js';
 import { ParticipantTokenStore } from './participant-tokens.js';
 import {
+  CreateJobRequest,
   CreateSessionRequest,
+  IssueViewerLeaseRequest,
   JoinOptions,
   JoinSessionRequest,
   ListParticipantsParams,
   ListSessionsParams,
   MediaPageParams,
+  SetConsentRequest,
   UpdateSessionRequest,
 } from './requests.js';
 import {
@@ -17,8 +20,12 @@ import {
   ListParticipantsResult,
   ListSessionsResult,
   MediaJoinResult,
+  ProcessingJob,
+  RecordingConsent,
+  SessionPlacementResult,
   SessionTimelineResult,
   SessionTracksResult,
+  ViewerLease,
 } from './responses.js';
 import { MediaParticipant, MediaSession } from './types.js';
 import { validateCreateSessionRequest } from './validators.js';
@@ -191,6 +198,208 @@ export class SessionsModule implements ISessionsModule {
       const { data } = await this.client.get<SessionTracksResult>(sessionPath(sessionId, '/tracks'), {
         query: toMediaQuery(params),
       });
+      return data;
+    });
+  }
+
+  // ── F08 Placement ─────────────────────────────────────────────────────────
+
+  /** `GET /media/sessions/:sessionId/placement` (R) — current SFU node placement. */
+  async getPlacement(sessionId: string): Promise<SessionPlacementResult> {
+    return withMediaErrors(async () => {
+      const { data } = await this.client.get<SessionPlacementResult>(sessionPath(sessionId, '/placement'));
+      return data;
+    });
+  }
+
+  // ── F09 Recording consent ─────────────────────────────────────────────────
+
+  /** `PUT /media/sessions/:sessionId/consent` (W) — set recording consent. */
+  async setConsent(sessionId: string, body: SetConsentRequest): Promise<RecordingConsent> {
+    return withMediaErrors(async () => {
+      const { data } = await this.client.put<RecordingConsent>(sessionPath(sessionId, '/consent'), body, { headers: this.tokens.headers(this.tokens.validToken(sessionId)) });
+      return data;
+    });
+  }
+
+  /** `GET /media/sessions/:sessionId/consent` (R) — get consent for a participant. */
+  async getConsent(sessionId: string, participantId?: string): Promise<RecordingConsent> {
+    return withMediaErrors(async () => {
+      const { data } = await this.client.get<RecordingConsent>(sessionPath(sessionId, '/consent'), {
+        headers: this.tokens.headers(this.tokens.validToken(sessionId)),
+        query: participantId ? { participant_id: participantId } : undefined,
+      });
+      return data;
+    });
+  }
+
+  // ── F09 Processing jobs ───────────────────────────────────────────────────
+
+  /** `POST /media/sessions/:sessionId/jobs` (W) — create a processing job. */
+  async createJob(sessionId: string, body: CreateJobRequest): Promise<ProcessingJob> {
+    return withMediaErrors(async () => {
+      const { data } = await this.client.post<ProcessingJob>(sessionPath(sessionId, '/jobs'), body);
+      return data;
+    });
+  }
+
+  /** `GET /media/sessions/:sessionId/jobs` (R) — list processing jobs. */
+  async listJobs(sessionId: string, state?: string): Promise<ProcessingJob[]> {
+    return withMediaErrors(async () => {
+      const { data } = await this.client.get<ProcessingJob[]>(sessionPath(sessionId, '/jobs'), {
+        query: state ? { state } : undefined,
+      });
+      return data;
+    });
+  }
+
+  /** `GET /media/sessions/:sessionId/jobs/:jobId` (R) — get a single job. */
+  async getJob(sessionId: string, jobId: string): Promise<ProcessingJob> {
+    return withMediaErrors(async () => {
+      const { data } = await this.client.get<ProcessingJob>(sessionPath(sessionId, `/jobs/${jobId}`));
+      return data;
+    });
+  }
+
+  /** `POST /media/sessions/:sessionId/jobs/:jobId/cancel` (W) — cancel a job. */
+  async cancelJob(sessionId: string, jobId: string): Promise<ProcessingJob> {
+    return withMediaErrors(async () => {
+      const { data } = await this.client.post<ProcessingJob>(sessionPath(sessionId, `/jobs/${jobId}/cancel`), {});
+      return data;
+    });
+  }
+
+  /** `DELETE /media/sessions/:sessionId/jobs/:jobId` (D) — tombstone a terminal job. */
+  async deleteJob(sessionId: string, jobId: string): Promise<void> {
+    return withMediaErrors(async () => {
+      await this.client.delete(sessionPath(sessionId, `/jobs/${jobId}`));
+    });
+  }
+
+  // ── Server-side recording ──────────────────────────────────────────────
+
+  /**
+   * `POST /media/sessions/:sessionId/recording/start` (W, host or trusted server)
+   *
+   * Captures participants who have each granted consent with `setConsent`.
+   */
+  async startRecording(sessionId: string, breakoutRoomId?: string): Promise<void> {
+    return withMediaErrors(async () => {
+      await this.client.post(sessionPath(sessionId, '/recording/start'), {}, {
+        headers: this.tokens.headers(this.tokens.validToken(sessionId)),
+        query: breakoutRoomId ? { breakout_room_id: breakoutRoomId } : undefined,
+      });
+    });
+  }
+  async pauseRecording(sessionId: string, breakoutRoomId?: string): Promise<void> {
+    return withMediaErrors(async () => {
+      await this.client.post(sessionPath(sessionId, '/recording/pause'), {}, {
+        headers: this.tokens.headers(this.tokens.validToken(sessionId)),
+        query: breakoutRoomId ? { breakout_room_id: breakoutRoomId } : undefined,
+      });
+    });
+  }
+  async resumeRecording(sessionId: string, breakoutRoomId?: string): Promise<void> {
+    return withMediaErrors(async () => {
+      await this.client.post(sessionPath(sessionId, '/recording/resume'), {}, {
+        headers: this.tokens.headers(this.tokens.validToken(sessionId)),
+        query: breakoutRoomId ? { breakout_room_id: breakoutRoomId } : undefined,
+      });
+    });
+  }
+
+  /**
+   * `POST /media/sessions/:sessionId/recording/stop` (W, host or trusted server)
+   *
+   * Returns the job that composites the recording; play it with a lease for
+   * its `job_id` once the job is done.
+   */
+  async stopRecording(sessionId: string, breakoutRoomId?: string): Promise<ProcessingJob> {
+    return withMediaErrors(async () => {
+      const { data } = await this.client.post<ProcessingJob>(sessionPath(sessionId, '/recording/stop'), {}, {
+        headers: this.tokens.headers(this.tokens.validToken(sessionId)),
+        query: breakoutRoomId ? { breakout_room_id: breakoutRoomId } : undefined,
+      });
+      return data;
+    });
+  }
+
+  /** `GET /media/sessions/:sessionId/recording` (R) — whether the session is being recorded. */
+  async recordingStatus(sessionId: string, breakoutRoomId?: string): Promise<{ recording: boolean; paused: boolean; partial: boolean }> {
+    return withMediaErrors(async () => {
+      const { data } = await this.client.get<{ recording: boolean; paused: boolean; partial: boolean }>(sessionPath(sessionId, '/recording'), {
+        headers: this.tokens.headers(this.tokens.validToken(sessionId)),
+        query: breakoutRoomId ? { breakout_room_id: breakoutRoomId } : undefined,
+      });
+      return data;
+    });
+  }
+
+  // ── F10 Viewer leases ─────────────────────────────────────────────────────
+
+  /**
+   * `POST /media/sessions/:sessionId/leases` (W) — issue a viewer lease.
+   *
+   * A recording lease (`job_id`) needs a trusted server key or a current
+   * participant: the signed-in user, or the participant token stored by
+   * `join()`, which is sent automatically (override with `participantToken`).
+   */
+  async issueViewerLease(
+    sessionId: string,
+    body: IssueViewerLeaseRequest,
+    options?: { participantToken?: string }
+  ): Promise<ViewerLease> {
+    return withMediaErrors(async () => {
+      const token = options?.participantToken ?? this.tokens.validToken(sessionId);
+      const { data } = await this.client.post<ViewerLease>(sessionPath(sessionId, '/leases'), body, {
+        headers: this.tokens.headers(token),
+      });
+      return data;
+    });
+  }
+
+  /** `POST /media/leases/:leaseToken/renew` (W) — renew a viewer lease. */
+  async renewViewerLease(leaseToken: string): Promise<ViewerLease> {
+    return withMediaErrors(async () => {
+      const { data } = await this.client.post<ViewerLease>(`/media/leases/${leaseToken}/renew`, {});
+      return data;
+    });
+  }
+
+  /** `POST /media/leases/:leaseToken/revoke` (W) — revoke a viewer lease. */
+  async revokeViewerLease(leaseToken: string): Promise<void> {
+    return withMediaErrors(async () => {
+      await this.client.post(`/media/leases/${leaseToken}/revoke`, {});
+    });
+  }
+
+  /** Private JPEG for a completed video recording under the same lease. */
+  thumbnailUrl(leaseToken: string): string {
+    return this.playbackUrl(leaseToken) + '?thumbnail=1';
+  }
+
+  /** Authorized live HLS master playlist for a jobless viewer lease. */
+  livePlaybackUrl(leaseToken: string): string {
+    return this.playbackUrl(leaseToken) + '?live=master';
+  }
+
+  /**
+   * URL a media player opens to play a recording lease. It needs no API key:
+   * the lease token is the authorization, so treat the URL as a secret until
+   * the lease expires.
+   */
+  playbackUrl(leaseToken: string): string {
+    return this.client.resolveUrl(`/media/leases/${seg(leaseToken)}/stream`);
+  }
+
+  /**
+   * `GET /media/leases/:leaseToken/stream` — returns the lease metadata of a
+   * live-session lease. For a recording, give `playbackUrl()` to a player: the
+   * response is a playlist or a redirect, not lease metadata.
+   */
+  async streamDelivery(leaseToken: string): Promise<ViewerLease> {
+    return withMediaErrors(async () => {
+      const { data } = await this.client.get<ViewerLease>(`/media/leases/${leaseToken}/stream`);
       return data;
     });
   }

@@ -3,6 +3,10 @@ import { SdkModule } from '../interfaces/index.js';
 import { MediaAnalyticsModule } from './analytics.js';
 import { AttendanceModule } from './attendance.js';
 import { BreakoutRoomsModule } from './breakout-rooms.js';
+import { MediaAIModule } from './ai.js';
+import { E2EEModule } from './e2ee.js';
+import { RtmpModule } from './rtmp.js';
+import { SipModule } from './sip.js';
 import { EventsModule, MediaEventHandler, MediaRawEventHandler, MediaRealtimeClient, MediaUnsubscribe } from './events.js';
 import { ModerationModule } from './moderation.js';
 import { ParticipantTokenStore } from './participant-tokens.js';
@@ -60,6 +64,14 @@ export class MediaModule implements SdkModule {
   readonly subscribers: SubscribersModule;
   readonly websocket: WebSocketModule;
   readonly events: EventsModule;
+  /** F12 — E2EE key announcement (server is zero-knowledge relay). */
+  readonly e2ee: E2EEModule;
+  /** F12 — RTMP ingest source management. */
+  readonly rtmp: RtmpModule;
+  /** F12 — AI media pipeline job management. */
+  readonly ai: MediaAIModule;
+  /** F12 — SIP/PSTN telephony call leg management. */
+  readonly sip: SipModule;
 
   private readonly realtimeClient: MediaRealtimeClient;
 
@@ -86,6 +98,10 @@ export class MediaModule implements SdkModule {
 
     this.realtimeClient = new MediaRealtimeClient(client);
     this.events = new EventsModule(this.realtimeClient);
+    this.e2ee = new E2EEModule(client);
+    this.rtmp = new RtmpModule(client, tokens);
+    this.ai = new MediaAIModule(client, tokens);
+    this.sip = new SipModule(client, tokens);
   }
 
   // ── Shortcuts to the most common event subscriptions ──────────────────

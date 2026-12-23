@@ -98,6 +98,11 @@ const SELF_NO_BODY: Record<string, string> = {
   acceptStageInvite: 'accept-stage-invite',
   declineStageInvite: 'decline-stage-invite',
   stopScreenShare: 'stop-screen-share',
+  // F05 opt-in succession
+  acceptSuccession: 'accept-succession',
+  declineSuccession: 'decline-succession',
+  acceptCall: 'accept-call',
+  declineCall: 'decline-call',
 };
 const VOICE_HOST: Record<string, string> = {
   promote: 'promote',
@@ -126,6 +131,10 @@ export const CASES: ContractCase[] = [
     body: { moderation_enabled: false, max_sessions: 3 },
     call: (m) => m.settings.update({ moderation_enabled: false, max_sessions: 3 }),
   },
+  // F04 — capability discovery
+  { id: 'settings.getCapabilities', method: 'GET', path: '/media/capabilities', auth: 'R', call: (m) => m.settings.getCapabilities() },
+  // F11 — regional scaling
+  { id: 'settings.listRegions', method: 'GET', path: '/media/regions', auth: 'R', call: (m) => m.settings.listRegions() },
   {
     id: 'participants.list',
     method: 'GET',
@@ -202,6 +211,121 @@ export const CASES: ContractCase[] = [
   { id: 'sessions.getParticipant', method: 'GET', path: spp(), auth: 'R', call: (m) => m.sessions.getParticipant(S, P) },
   { id: 'sessions.timeline', method: 'GET', path: sp('/timeline'), auth: 'R', query: { limit: '5' }, call: (m) => m.sessions.timeline(S, { limit: 5 }) },
   { id: 'sessions.tracks', method: 'GET', path: sp('/tracks'), auth: 'R', query: { offset: '2' }, call: (m) => m.sessions.tracks(S, { offset: 2 }) },
+
+  // ── F08 Placement
+  { id: 'sessions.getPlacement', method: 'GET', path: sp('/placement'), auth: 'R', call: (m) => m.sessions.getPlacement(S) },
+
+  // ── F09 Consent + Jobs
+  {
+    id: 'sessions.setConsent', method: 'PUT', path: sp('/consent'), proof: true, auth: 'W',
+    body: { consent_state: 'granted', scope: ['audio', 'video'] },
+    call: (m) => m.sessions.setConsent(S, { consent_state: 'granted', scope: ['audio', 'video'] }),
+  },
+  { id: 'sessions.getConsent', method: 'GET', path: sp('/consent'), proof: true, auth: 'R', call: (m) => m.sessions.getConsent(S) },
+  {
+    id: 'sessions.createJob', method: 'POST', path: sp('/jobs'), auth: 'W',
+    body: { job_type: 'record_composite' },
+    call: (m) => m.sessions.createJob(S, { job_type: 'record_composite' }),
+  },
+  { id: 'sessions.listJobs', method: 'GET', path: sp('/jobs'), auth: 'R', call: (m) => m.sessions.listJobs(S) },
+  { id: 'sessions.getJob', method: 'GET', path: sp('/jobs/job-1'), auth: 'R', call: (m) => m.sessions.getJob(S, 'job-1') },
+  { id: 'sessions.cancelJob', method: 'POST', path: sp('/jobs/job-1/cancel'), auth: 'W', body: {}, call: (m) => m.sessions.cancelJob(S, 'job-1') },
+  { id: 'sessions.deleteJob', method: 'DELETE', path: sp('/jobs/job-1'), auth: 'D', call: (m) => m.sessions.deleteJob(S, 'job-1') },
+
+  { id: 'sessions.startRecording', method: 'POST', path: sp('/recording/start'), auth: 'W', body: {}, proof: true, call: (m) => m.sessions.startRecording(S) },
+  { id: 'sessions.pauseRecording', method: 'POST', path: sp('/recording/pause'), auth: 'W', body: {}, proof: true, call: (m) => m.sessions.pauseRecording(S) },
+  { id: 'sessions.resumeRecording', method: 'POST', path: sp('/recording/resume'), auth: 'W', body: {}, proof: true, call: (m) => m.sessions.resumeRecording(S) },
+  { id: 'sessions.stopRecording', method: 'POST', path: sp('/recording/stop'), auth: 'W', body: {}, proof: true, call: (m) => m.sessions.stopRecording(S) },
+  { id: 'sessions.recordingStatus', method: 'GET', path: sp('/recording'), auth: 'R', proof: true, call: (m) => m.sessions.recordingStatus(S) },
+
+  // ── F10 Viewer leases
+  {
+    id: 'sessions.issueViewerLease', method: 'POST', path: sp('/leases'), proof: true, auth: 'W',
+    body: { delivery_type: 'hls' },
+    call: (m) => m.sessions.issueViewerLease(S, { delivery_type: 'hls' }),
+  },
+  { id: 'sessions.renewViewerLease', method: 'POST', path: '/media/leases/tok-1/renew', auth: 'W', body: {}, call: (m) => m.sessions.renewViewerLease('tok-1') },
+  { id: 'sessions.revokeViewerLease', method: 'POST', path: '/media/leases/tok-1/revoke', auth: 'W', body: {}, call: (m) => m.sessions.revokeViewerLease('tok-1') },
+  { id: 'sessions.streamDelivery', method: 'GET', path: '/media/leases/tok-1/stream', auth: 'R', call: (m) => m.sessions.streamDelivery('tok-1') },
+
+  // ── F12 E2EE key announcement
+  {
+    id: 'e2ee.announceKey',
+    method: 'POST',
+    path: `${sp('/e2ee/keys')}`,
+    auth: 'W',
+    body: { epoch: 0, public_key: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=', algorithm: 'x25519' },
+    call: (m) => m.e2ee.announceKey(S, { epoch: 0, public_key: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=', algorithm: 'x25519' }),
+  },
+  { id: 'e2ee.listKeys', method: 'GET', path: `${sp('/e2ee/keys')}`, auth: 'R', call: (m) => m.e2ee.listKeys(S) },
+
+  // ── F12 RTMP ingest sources
+  {
+    id: 'rtmp.create', proof: true,
+    method: 'POST',
+    path: `${sp('/rtmp-sources')}`,
+    auth: 'W',
+    body: { name: 'obs-stream' },
+    call: (m) => m.rtmp.create(S, { name: 'obs-stream' }),
+  },
+  { id: 'rtmp.list', proof: true, method: 'GET', path: `${sp('/rtmp-sources')}`, auth: 'R', call: (m) => m.rtmp.list(S) },
+  {
+    id: 'rtmp.regenerateKey', proof: true,
+    method: 'POST',
+    path: `${sp('/rtmp-sources')}/${P}/regenerate-key`,
+    auth: 'W',
+    body: {},
+    call: (m) => m.rtmp.regenerateKey(S, P),
+  },
+  {
+    id: 'rtmp.delete', proof: true,
+    method: 'DELETE',
+    path: `${sp('/rtmp-sources')}/${P}`,
+    auth: 'W',
+    call: (m) => m.rtmp.delete(S, P),
+  },
+
+  // ── F12 AI pipeline
+  {
+    id: 'ai.request', proof: true,
+    method: 'POST',
+    path: `${sp('/ai-jobs')}`,
+    auth: 'W',
+    body: { purpose: 'summary', provider: 'internal' },
+    call: (m) => m.ai.request(S, { purpose: 'summary' }),
+  },
+  { id: 'ai.list', proof: true, method: 'GET', path: `${sp('/ai-jobs')}`, auth: 'R', call: (m) => m.ai.list(S) },
+  { id: 'ai.get', proof: true, method: 'GET', path: `${sp('/ai-jobs')}/${P}`, auth: 'R', call: (m) => m.ai.get(S, P) },
+  {
+    id: 'ai.process', proof: true, method: 'POST', path: sp(`/ai-jobs/${P}/process`), auth: 'W',
+    body: { transcript: 'text' },
+    call: (m) => m.ai.process(S, P, 'text'),
+  },
+  {
+    id: 'ai.cancel', proof: true,
+    method: 'DELETE',
+    path: `${sp('/ai-jobs')}/${P}`,
+    auth: 'W',
+    call: (m) => m.ai.cancel(S, P),
+  },
+
+  // ── F12 SIP telephony
+  {
+    id: 'sip.dial', proof: true,
+    method: 'POST',
+    path: `${sp('/sip/dial')}`,
+    auth: 'W',
+    body: { phone_number: '+12125551234', provider: 'internal' },
+    call: (m) => m.sip.dial(S, { phone_number: '+12125551234', provider: 'internal' }),
+  },
+  { id: 'sip.listLegs', proof: true, method: 'GET', path: `${sp('/sip/legs')}`, auth: 'R', call: (m) => m.sip.listLegs(S) },
+  {
+    id: 'sip.hangup', proof: true,
+    method: 'DELETE',
+    path: `${sp('/sip/legs')}/${P}`,
+    auth: 'W',
+    call: (m) => m.sip.hangup(S, P),
+  },
 
   // ── Participant self
   { id: 'participants.leave', method: 'POST', path: spp('/leave'), auth: 'W, P', proof: true, call: (m) => m.participants.leave(S, P) },
@@ -472,6 +596,10 @@ const REST_MODULES = [
   'speakerQueue',
   'attendance',
   'speakers',
+  'e2ee',
+  'rtmp',
+  'ai',
+  'sip',
 ] as const;
 
 /** Runtime-visible TS `private` helpers and local (no network) methods. */
@@ -482,6 +610,12 @@ const NON_ROUTE = new Set([
   'voiceRooms.selfHeaders',
   'waitingRoom.decide',
   'telemetry.connectionQuality',
+  // Builds the URL a player opens; sends nothing itself.
+  'sessions.playbackUrl',
+  'sessions.livePlaybackUrl',
+  'sessions.thumbnailUrl',
+  // Client-side crypto helper: wraps announceKey with a generated keypair.
+  'e2ee.generateAndAnnounce',
 ]);
 
 function seedTokens(m: MediaModule): void {
@@ -510,7 +644,15 @@ test('every public REST media method has exactly one contract case', () => {
 // run from .test-build/tests/, so the monorepo root is three levels up.
 const ROUTES_FILE = resolve(__dirname, '../../../docs/internal/media-routes.txt');
 /** SDK routes intentionally not called through the REST client. */
-const NON_REST_ROUTES = new Set(['GET /v1/media/signal']); // WebSocket — MediaConnection (media-signaling tests)
+const NON_REST_ROUTES = new Set([
+  'GET /v1/media/signal',  // WebSocket — MediaConnection (media-signaling tests)
+  'GET /v1/media/leases/:leaseToken/segments/:fileId', // fetched by the player from the playlist
+  // F09 worker endpoints — server-to-server (D key), not exposed via SDK client
+  'POST /v1/media/worker/claim',
+  'POST /v1/media/worker/jobs/:jobId/start',
+  'POST /v1/media/worker/jobs/:jobId/finish',
+  'POST /v1/media/worker/jobs/:jobId/fail',
+]);
 
 test('SDK ↔ backend route parity (monorepo checkout)', { skip: !existsSync(ROUTES_FILE) }, () => {
   const sdkRoutes = readFileSync(ROUTES_FILE, 'utf8')
@@ -674,5 +816,57 @@ test('errors: non-Media errors pass through unchanged', async () => {
     });
   } finally {
     mock.restore();
+  }
+});
+
+test('breakout selection and completed AI response fields', async () => {
+  const mock = mockFetch(() => ({ body: { success: true, message: 'ok',
+    data: { result_ref: { summary: 'ok' }, started_at: 'then', metadata: { language: 'en' } } } }));
+  try {
+    const media = newMedia();
+    assert.equal(media.sessions.thumbnailUrl('t'), media.sessions.playbackUrl('t') + '?thumbnail=1');
+    assert.equal(media.sessions.livePlaybackUrl('t'), media.sessions.playbackUrl('t') + '?live=master');
+    await media.sessions.pauseRecording(S, B);
+    assert.equal(mock.calls[0].url.searchParams.get('breakout_room_id'), B);
+    const job = await media.ai.get(S, 'job-1');
+    assert.equal(job.result_ref?.summary, 'ok');
+    assert.equal(job.started_at, 'then');
+    assert.deepEqual(job.metadata, {language: 'en'});
+  } finally {
+    mock.restore();
+  }
+});
+
+test('worker event dedupe, typed AI and breakout IDs match wire fields', () => {
+  type Events = import('../src/media').MediaEventPayloadMap;
+  const invite: Events['call.invited'] = {session_id:S,invite_id:P,invitee_id:P,deadline:FAR};
+  const cancelled: Events['call.cancelled'] = {session_id:S};
+  assert.equal(invite.session_id,cancelled.session_id);
+  const worker: Events['job.done'] = {
+    session_id: S, event_id: 'worker:3', job_id: 'job-1', job_type: 'transcode', result_ref: null,
+  };
+  const ai: Events['ai.job_completed'] = { session_id: S, ai_job_id: 'ai-1', purpose: 'summary' };
+  const start: Events['recording.started'] = { session_id: S, breakout_room_id: B };
+  assert.deepEqual([worker.event_id, ai.ai_job_id, start.breakout_room_id], ['worker:3', 'ai-1', B]);
+});
+
+test('speech input is refused before HTTP admission', async () => {
+  const media = newMedia();
+  await assert.rejects(media.ai.request(S, { purpose: 'transcription' }), RangeError);
+});
+
+test('decodes completed and failed Gateway HTTP responses', async () => {
+  const rows = JSON.parse(readFileSync(resolve('tests/fixtures/media-ai.json'), 'utf8'));
+  for (const row of rows) {
+    const mock = mockFetch(() => ({ body: { success: true, message: 'ok', data: row } }));
+    try {
+      const job = await newMedia().ai.get(row.session_id, row.id);
+      assert.equal(job.project_id, row.project_id);
+      assert.equal(job.state, row.state);
+      assert.ok(job.started_at && job.finished_at);
+      assert.deepEqual(job.metadata, row.metadata);
+      assert.equal(job.error_message, row.error_message);
+      assert.deepEqual(job.result_ref, row.result_ref);
+    } finally { mock.restore(); }
   }
 });

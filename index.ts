@@ -7,6 +7,7 @@ import { RealtimeModule } from './src/realtime/index.js';
 import { MediaModule } from './src/media/index.js';
 import { NotificationModule } from './src/notification/index.js';
 import { PaymentModule } from './src/payment/index.js';
+import { FunctionsModule } from './src/functions/index.js';
 import { AIModule } from './src/ai/index.js';
 
 /**
@@ -42,6 +43,7 @@ export class Superso {
   readonly notification: NotificationModule;
   readonly payment: PaymentModule;
   readonly ai: AIModule;
+  readonly functions: FunctionsModule;
 
   constructor(options: SupersoConfigOptions) {
     this.config = new SupersoConfig(options);
@@ -55,6 +57,7 @@ export class Superso {
     this.notification = new NotificationModule(this.client);
     this.payment = new PaymentModule(this.client);
     this.ai = new AIModule(this.client);
+    this.functions = new FunctionsModule(this.client);
   }
 
   /** Updates the project/application API key used on every request. */
@@ -107,3 +110,5 @@ export * from './src/media/index.js';
 export * from './src/notification/index.js';
 export * from './src/payment/index.js';
 export * from './src/ai/index.js';
+
+export * from './src/functions/index.js';

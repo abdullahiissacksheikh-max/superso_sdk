@@ -1,5 +1,8 @@
 # supersosdk
 
+**Unpublished 0.8.0 candidate.** Test with the paired local archive and matching backend. The installation instructions below target the published runtime until release. See CHANGELOG.md for Media request changes, Functions and resumable uploads.
+
+
 Official unified TypeScript SDK for **Superso Core** — one client, one configuration, one HTTP layer for every Superso service: Auth, Database, Storage, Realtime, Media, Notifications, Payment, and AI.
 
 Modeled after SDKs like Firebase, Supabase, Appwrite, Clerk, and Stripe: configure Superso once, then call any service through a single object.
@@ -189,3 +192,49 @@ The backend compatibility aliases `PUT /events/:id`, `PUT /events/:id/templates`
 ## Status
 
 This package ships the shared client/config/errors/types layer plus fully wired `auth`, `database`, `realtime`, `notification`, `storage`, `media`, `ai`, and `payment` modules — every module originally scaffolded is now implemented against its documented, backend-confirmed surface.
+
+## Functions candidate (unreleased)
+
+The local candidate exposes only application runtime operations. Configure `baseUrl` as `https://api.superso.live/v1` (or an authorized nonproduction URL), `apiKey` from `SUPERSO_API_KEY`, and the current application access token. Existing keys do not automatically gain Functions scopes: invocation/cancellation require the exact `functions:invoke` scope and legacy write permission; status/results require `functions:read-execution` and legacy read permission. Function policy, project ancestry and current application subject still apply.
+
+```ts
+const call = await superso.functions.invoke<{hello: string}>(functionId,
+  {name: 'Ada'}, {idempotencyKey: crypto.randomUUID()});
+if (call.data.kind === 'completed') {
+  if (call.data.result.state === 'succeeded') console.log(call.data.result.output);
+} else {
+  const status = await superso.functions.getExecution(call.data.execution.id);
+  // Poll with bounded backoff; getResult returns 409 until terminal.
+}
+const accepted = await superso.functions.invokeAsync(functionId, null,
+  {idempotencyKey: crypto.randomUUID()});
+await superso.functions.cancelExecution(accepted.data.execution.id, 'user canceled',
+  {idempotencyKey: crypto.randomUUID()});
+```
+
+`getResult<T>(executionId)` returns a success with output (including null), or a terminal failure with safe error data. HTTP errors remain `SupersoError`; inspect `status` and `backendCode` (`RESULT_NOT_READY` at 409, `RESULT_EXPIRED` at 410). A generic output type expresses the caller's expectation and does not validate application JSON. An aborted HTTP wait does not stop an admitted execution. Reuse the same idempotency key and input after an uncertain transport outcome. The SDK never generates a replacement key or automatically repeats invocation. No runtime language is advertised as qualified by SDK compilation.
+
+These methods are not claimed available in the public package until coordinated release and registry verification.
+
+## UNRELEASED: infrastructure management from trusted Node tooling
+
+**Source-only candidate documentation.** Published `supersosdk@0.7.0` does not provide the management entrypoint below. No next release version is assigned here. Use this section only with the reviewed local candidate and matching candidate Core/dashboard; it is not an instruction to install unpublished methods from npm.
+
+The application still uses its ordinary `Superso` client with `SUPERSO_BASE_URL` and `SUPERSO_API_KEY`. Infrastructure tooling imports `SupersoManagement` from `supersosdk/management` separately. It needs an explicit project and a caller-supplied credential provider returning authorized, short-lived, project-bound management credentials. An application key, app-user token, application-admin role or trusted runtime key is not management authorization. Never embed management credentials in browser/mobile/desktop applications, persist them in generated config, or log provider results. The client refuses browser use; Core enforces authority independently.
+
+[Source-only example helpers](examples/management.ts) perform no network request on import. They are local examples, not extra SDK methods:
+
+1. Obtain authorized developer access through the official management authorization flow (`authorization.start` / `authorization.complete`) and existing owner confirmation, or a separately authorized supported CI grant. Supply it through `credentialProvider`; no default secret or implicit owner-session fallback is provided.
+2. Pull configuration, retain its baseline and exported `base_url`, edit the desired infrastructure, then explicitly call `prepareConfiguration`. Validation and planning do not deploy anything. A stale baseline must produce a conflict for review; do not silently rebase dashboard changes. Keep read-only `observed` metadata as observation, not authority.
+3. Inspect the returned plan ID, digest, commands and impact. Open `ownerConfirmationPath(projectId, plan.id)` on the matching candidate dashboard. Only that separate owner flow records approval. `readOwnerApproval` only reads; SDK `configuration.approve` redeems an already confirmed receipt and cannot create owner consent.
+4. After a separate apply decision, call `applyConfirmedPlan` with the matching unexpired approval and a **caller-retained UUID**. Core enforces plan/approval/project CAS. Keep the same UUID if the response is uncertain; do not generate a replacement key or automatically retry apply. A failed response does not establish that nothing was queued.
+5. Explicitly observe the operation. HTTP acceptance and phases `staged`/`activated` are not completion. Inspect the terminal state, steps and residual resources. Physical builds must also reach their verified final phase and index status; `physical_verified` and unique `constraint_enforced` are separate facts. An unknown state is not success.
+6. If recovery is required, inspect the existing operation first, then explicitly prepare a **fresh cleanup-only** plan with `prepareCleanup`. It contains only `base_revision` and `recovery_operation_id`; obtain new owner approval and apply separately. It never replays the old commands. Cancellation is best effort, not rollback, and cancelled index definitions can remain reserved until a separately approved deletion or rebuild.
+
+Collection restoration has a **two-plan index boundary**: prepare/approve/apply a restore-only plan and observe success first. Restore initializes deny-live rules; it does not reopen application access or rebuild indexes. Pull a fresh baseline, then separately prepare/approve/apply the required index plan. Reopening access requires explicit later rule deployment. Combining restore with an index change on the restored collection/descendants is rejected with `COLLECTION_RESTORE_REQUIRES_SEPARATE_PLAN`. The example never chains these approvals or actions automatically.
+
+`readFilteredAudit` uses official `audit.list`: `from`/`to` are RFC3339 instants with half-open `[from,to)` semantics and at most 30 days; `actor` is an exact actor UUID; `resource` is an exact canonical command route such as `/database/indexes`, **not** a collection name, generated resource-ID lookup or prefix. Keep the same filters and limit when reusing a cursor. Audit records are evidence, not permission or runtime verification. No provider calls, Production access, publication or live application acceptance are demonstrated by this source example.
+
+## Signed Media membership in 0.8.0
+
+Use `media.e2ee.listKeys` to obtain the latest key and optional `membership` proof. Pin the raw 32-byte Ed25519 issuer through an independent trusted channel. Pass the listed row, issuer and expected project, session, participant and epoch to `verifyMediaMembership`. Supply the expected values from trusted application state. Reject an absent, expired or mismatched proof when signed membership is required. Refresh the listing before the 30-second lifetime expires and require a fresh proof on membership changes. Keep clocks synchronized. Bind device identity and key possession separately and rotate frame keys when the participant set changes.

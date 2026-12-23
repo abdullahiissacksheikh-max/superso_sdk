@@ -1,5 +1,58 @@
 # Changelog
 
+## 0.8.0 (unpublished candidate)
+
+### Core storage
+
+- Add storage.uploads.putPart, complete and abort. Resume via status using the server-selected chunk size. Optional path, tags and metadata accompany creation. Requires the matching resumable Storage API.
+
+### Media
+
+- Added optional membership proofs to announced keys and a verifyMediaMembership helper. Use a separately pinned Ed25519 issuer and refresh listings before the 30-second proof expires.
+
+- Use sessions.thumbnailUrl for the private poster of a completed video recording.
+  Individual exports require a trusted server, capture_id and participant_id.
+  Missing consent returns HTTP 404. Only HLS leases are available.
+- TypeScript compatibility change. CreateJobRequest excludes standalone thumbnail
+  and caption inputs. IssueViewerLeaseRequest excludes DASH and low-latency HLS.
+  Update callers before upgrading. Existing response types retain historical values.
+
+- Use pauseRecording and resumeRecording for session-wide capture controls.
+  Supply breakoutRoomId only when controlling an explicit breakout.
+  A camera grant uses video or camera. Screen sharing requires screen.
+  A live HLS broadcast requires separate live_audio and live_camera grants.
+  For the local SIP gateway, grant sip_audio separately. Leg metadata
+  reports connected_ms after termination when available.
+- Recording controls, AI, RTMP, SIP, consent and lease requests reuse
+  the participant proof for the selected session. Speech transcription
+  is unavailable. Request summary, moderation or sentiment for text.
+  Obtain an HLS lease without a job for livePlaybackUrl. Use playbackUrl
+  for completed jobs. Treat the returned URL as a bearer credential.
+- AI jobs expose result, metadata, start and failure details. Payload IDs
+  use ai_job_id, sip_leg_id and rtmp_source_id. Deduplicate worker events
+  with event_id when supplied, then refresh job state using scoped REST.
+- MediaFrameCipher protects encoded frames with AES-256-GCM. Provision
+  distinct authenticated keys per track, direction and epoch. Refuse calls
+  if encoded transforms cannot be attached. The adapter does not perform
+  device authentication or establish trust in server-announced keys.
+
+- recordingStatus includes paused and partial. Existing code referencing
+  job_id, leg_id or source_id for AI, SIP or RTMP events must migrate to
+  the wire IDs above. For encoded insertable streams use attach on the
+  sender and receiver before negotiation and observe both lifetimes.
+
+### Functions
+
+- Media: reading AI jobs and results needs a session host or trusted server key; job `source_ref` is hidden from other readers.
+- Media: add server-side recording (`startRecording`, `stopRecording`, `recordingStatus`, events `recording.started`/`recording.stopped`). Needs a Core with FFmpeg and readable recording storage.
+- Media: add AI job processing (`ai.process` / `processAIJob`) and `playbackUrl(leaseToken)` for recordings. A recording lease now sends the stored participant token.
+- **Behaviour change in Core:** creating or cancelling processing jobs needs a session host or a trusted server key; listing SIP legs needs a host or trusted server key; a participant may record only their own consent.
+- Add `storage.files.createToken` (`POST /v1/storage/files/:fileId/tokens`): a time-limited download link for a private file, with optional download limit and IP allow-list. Needs the `storage.manage` policy, which trusted server keys pass by default. Additive; needs a Core that serves `GET /v1/storage/files/download`.
+- Add the five application runtime methods `functions.invoke`, `invokeAsync`, `getExecution`, `getResult` and `cancelExecution`, using the existing shared transport. No management, secret or worker API is exported.
+- Preserve accepted versus completed outcomes and successful null output versus terminal execution failures. Require caller-supplied UUID idempotency keys for mutations; do not retry these POST requests automatically.
+- Validate UUID paths and bounded, finite JSON input. Client cancellation is separate from explicit server execution cancellation.
+- Keep package versions unchanged pending the coordinated platform release. These methods are local candidate code; live Development, Staging and published-package acceptance remain pending.
+
 All notable changes to `supersosdk` are documented in this file.
 
 ## 0.7.0

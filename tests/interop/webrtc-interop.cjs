@@ -1,19 +1,26 @@
 /* eslint-disable */
 // Web SDK ↔ real backend ↔ real WebRTC interop (automated simulation).
 //
-// Drives the BUILT `supersosdk` (dist/) against a running Superso backend, with
+// Drives the freshly compiled CommonJS SDK against a running Superso backend, with
 // libwebrtc's RTCPeerConnection (@roamhq/wrtc — the WebRTC engine Chrome uses)
 // standing in for the browser and synthetic audio/video sources standing in for
 // camera, microphone and screen. It is launched by the Go integration test
 // `TestWebSDKInterop` (backend/internal/modules/media/tests/js_interop_test.go),
 // which provisions the tenant, users and sessions and passes them in
-// INTEROP_CFG. This is NOT physical-device validation: no real camera,
+// bounded private stdin. This is NOT physical-device validation: no real camera,
 // microphone, display capture or browser UI is involved.
 //
 // Output: one JSON line per check on stdout; exit code 0 only if every check passed.
 
 const path = require('path');
-const cfg = JSON.parse(process.env.INTEROP_CFG);
+const fs = require('node:fs');
+const guard = require('./local-network-guard.cjs');
+const sdpDiagnostics = guard.diagnostics();
+const chunks=[]; let cfgBytes=0;
+for (;;) { const b=Buffer.alloc(4096); const n=fs.readSync(0,b,0,b.length,null); if(!n)break; cfgBytes+=n; if(cfgBytes>32768)throw Error('INTEROP_CONFIG_BOUND'); chunks.push(b.subarray(0,n)); }
+const cfg = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+const localConfiguration = guard.configuration(cfg);
+const localCounts={admitted:0,dropped:0,rejected:0};
 const SDK = require(path.resolve(cfg.sdkDist));
 const wrtc = require(cfg.wrtcModule);
 const { RTCPeerConnection } = wrtc;
@@ -23,12 +30,13 @@ const { Superso, parseRemoteStreamId } = SDK;
 let failed = 0;
 function check(name, ok, detail) {
   if (!ok) failed++;
-  process.stdout.write(JSON.stringify({ check: name, ok: !!ok, detail: detail === undefined ? null : detail }) + '\n');
+  // Assertion expressions remain unchanged; diagnostic detail may contain credentials.
+  process.stdout.write(JSON.stringify({ check: name, ok: !!ok }) + '\n');
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let step = 'start';
 // Hard watchdog: never hang the calling test.
-setTimeout(() => { check('watchdog: run exceeded 120 s', false, step); process.stdout.write(JSON.stringify({ summary: true, failed }) + '\n'); process.exit(1); }, 120000).unref();
+setTimeout(() => { check('watchdog: run exceeded 120 s', false, step); process.stdout.write(JSON.stringify({ summary: true, failed, localSdpDiagnostics:sdpDiagnostics.summary() }) + '\n'); process.exit(1); }, 120000).unref();
 function within(p, ms, what) {
   return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout: ' + what)), ms))]);
 }
@@ -41,6 +49,14 @@ async function waitUntil(fn, ms, what) {
   throw new Error('timeout: ' + what);
 }
 const client = (token) => new Superso({ baseUrl: cfg.base, apiKey: cfg.writeKey, accessToken: token });
+function validateSDP(value,direction,phase) {
+  try { return guard.sdp(value); } catch(error) {
+    sdpDiagnostics.note(phase,error);
+    if(direction==='local') check('local network SDP rejected',false);
+    else check('remote network SDP rejected',false);
+    throw Error('LOCAL_NETWORK_GUARD');
+  }
+}
 
 // ── synthetic media ──────────────────────────────────────────────────────────
 function audioTrack() {
@@ -95,27 +111,37 @@ async function openPeer(sp, sessionId, role) {
   const ready = new Promise((res) => ws.onReady((r) => res(r)));
   await within(ws.connect(sessionId, { role }), 8000, role + ' connect');
   st.ready = await within(ready, 8000, role + ' ready');
-  const pc = new RTCPeerConnection({ iceServers: (st.ready.iceServers || []).map((s) => ({ urls: s.urls, username: s.username, credential: s.credential })) });
+  const pc = new RTCPeerConnection(localConfiguration);
   st.pc = pc;
   pc.onicecandidate = (e) => {
-    if (e.candidate) ws.sendIceCandidate({ candidate: e.candidate.candidate, sdpMid: e.candidate.sdpMid, sdpMLineIndex: e.candidate.sdpMLineIndex });
+    if (e.candidate) {
+      try {
+        if (!guard.candidate(e.candidate.candidate,true)) { localCounts.dropped++; return; }
+        localCounts.admitted++;
+        ws.sendIceCandidate({ candidate: e.candidate.candidate, sdpMid: e.candidate.sdpMid, sdpMLineIndex: e.candidate.sdpMLineIndex });
+      } catch { localCounts.rejected++; check('local network candidate rejected',false); }
+    }
   };
   const pending = [];
   ws.onIceCandidate(async (c) => {
+    try { guard.candidate(c.candidate); } catch { localCounts.rejected++; check('remote network candidate rejected',false); return; }
     const init = { candidate: c.candidate, sdpMid: c.sdpMid ?? undefined, sdpMLineIndex: c.sdpMLineIndex ?? undefined };
     if (!pc.remoteDescription) pending.push(init);
-    else await pc.addIceCandidate(init).catch(() => {});
+    else await pc.addIceCandidate(init).catch(() => check('native candidate admission failed',false));
   });
-  const flush = async () => { while (pending.length) await pc.addIceCandidate(pending.shift()).catch(() => {}); };
+  const flush = async () => { while (pending.length) { const init=pending.shift(); guard.candidate(init.candidate); await pc.addIceCandidate(init).catch(() => check('native candidate admission failed',false)); } };
   if (role === 'subscriber') {
     // Serialise renegotiations: the SFU may send several offers back to back.
     let chain = Promise.resolve();
     ws.onOffer((o) => {
       chain = chain.then(async () => {
+        validateSDP(o.sdp,'remote','subscriber_remote_offer');
         await pc.setRemoteDescription({ type: 'offer', sdp: o.sdp });
         await flush();
         const ans = await pc.createAnswer();
+        validateSDP(ans.sdp,'local','subscriber_created_answer');
         await pc.setLocalDescription(ans);
+        validateSDP(ans.sdp,'local','subscriber_set_local_answer');
         ws.sendAnswer(ans.sdp);
       }).catch((e) => check('subscriber renegotiation', false, String(e)));
     });
@@ -128,6 +154,7 @@ async function openPeer(sp, sessionId, role) {
         answerAudit.checked++;
         answerAudit.violations.push(...answerViolations(offer.sdp, a.sdp));
       }
+      validateSDP(a.sdp,'remote','publisher_remote_answer');
       await pc.setRemoteDescription({ type: 'answer', sdp: a.sdp });
       await flush();
       st.answers.push(Date.now());
@@ -139,7 +166,9 @@ async function openPeer(sp, sessionId, role) {
 async function negotiate(pub) {
   const before = pub.answers.length;
   const offer = await pub.pc.createOffer();
+  validateSDP(offer.sdp,'local','publisher_created_offer');
   await pub.pc.setLocalDescription(offer);
+  validateSDP(offer.sdp,'local','publisher_set_local_offer');
   pub.ws.sendOffer(offer.sdp);
   await waitUntil(() => pub.answers.length > before, 8000, 'publisher answer');
 }
@@ -412,6 +441,7 @@ async function main() {
 main()
   .catch((e) => check('interop run', false, String(e && e.stack || e)))
   .finally(() => {
-    process.stdout.write(JSON.stringify({ summary: true, failed }) + '\n');
+    check('actual loopback candidate admitted',localCounts.admitted>0);
+    process.stdout.write(JSON.stringify({ summary: true, failed, networkCounts: localCounts, localSdpDiagnostics:sdpDiagnostics.summary() }) + '\n');
     setTimeout(() => process.exit(failed ? 1 : 0), 200);
   });

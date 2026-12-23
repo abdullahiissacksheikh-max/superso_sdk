@@ -28,6 +28,23 @@ const BACKEND_ALL_EVENTS = [
   'breakout.participant_left',
   'waiting.participant_joined', 'waiting.admitted', 'waiting.rejected', 'waiting.banned',
   'attendance.joined', 'attendance.left', 'speaker_queue.updated', 'speaker_queue.promoted', 'speaker_queue.done',
+  // F05 opt-in succession
+  'succession.offered', 'succession.accepted', 'succession.declined',
+  // F06 calling lifecycle
+  'call.invited', 'call.accepted', 'call.declined', 'call.missed', 'call.cancelled',
+  // F09 recording consent and processing jobs
+  'recording.consent_requested', 'recording.consent_updated', 'recording.started', 'recording.stopped',
+  'job.created', 'job.state_changed', 'job.done', 'job.failed',
+  // F10 viewer leases
+  'viewer.lease_expiring',
+  // F12 E2EE key announcement
+  'e2ee.key_announced', 'e2ee.epoch_changed',
+  // F12 RTMP ingest
+  'rtmp.source_live', 'rtmp.source_ended',
+  // F12 AI pipeline
+  'ai.job_requested', 'ai.job_cancelled', 'ai.job_completed', 'ai.job_failed',
+  // F12 SIP telephony
+  'sip.leg_dialing', 'sip.leg_connected', 'sip.leg_ended',
 ] as const;
 
 // Compile-time: the payload map has exactly the backend's event names —

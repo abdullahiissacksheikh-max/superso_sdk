@@ -10,7 +10,7 @@ Modeled after SDKs like Firebase, Supabase, Appwrite, Clerk, and Stripe: configu
 New project API keys start with `superso_dev_` or `superso_live_`. Keys issued earlier with `sp_test_` or `sp_live_` keep working; the prefix is never proof of environment or authority.
 
 
-> **Production availability on superso.live (0.8.0):** Auth, Database, Realtime, Notifications, Payments, AI and Management APIs are live. Storage is live once the project storage provider is configured. **Functions are NOT yet available on superso.live.** Calls to them fail until a later platform release. **Media APIs (calls, SFU rooms, recording, RTMP/SIP ingest, live HLS, Media AI jobs, encrypted media) are NOT yet available on superso.live**: the Media service is a separate future milestone. Some Media control routes respond (with authentication), but media transport, recording and processing will not function until then. Do not build production features on Media yet. Self-hosted deployments running the Media service are unaffected.
+> **Availability on superso.live for 0.8.0:** Auth, Database and Realtime were exercised against `https://api.superso.live` with a pre-release candidate; final acceptance on this release candidate is recorded in the release manifest. Notifications, Payments and AI keep their 0.7.0 behaviour. The 0.8.0 Storage additions need a storage provider configured for the project. The management entrypoint is for trusted developer tooling only, never for applications, and its end-to-end use against superso.live is not yet verified. **Functions are NOT available on superso.live**: the methods are included, but calls fail until a later platform release. **Media is NOT available on superso.live** (calls, SFU rooms, recording, RTMP/SIP ingest, live HLS, Media AI jobs, encrypted media): it is a separate future milestone. Some Media control routes respond with authentication, but transport, recording and processing do not work. Do not build production features on Functions or Media yet. This notice describes superso.live only; it makes no claim that Functions or Media work on self-hosted deployments.
 
 ## Installation
 
@@ -194,11 +194,11 @@ The backend compatibility aliases `PUT /events/:id`, `PUT /events/:id/templates`
 
 ## Status
 
-This package ships the shared client/config/errors/types layer plus fully wired `auth`, `database`, `realtime`, `notification`, `storage`, `media`, `ai`, and `payment` modules — every module originally scaffolded is now implemented against its documented, backend-confirmed surface.
+This package ships the shared client/config/errors/types layer plus `auth`, `database`, `realtime`, `notification`, `storage`, `media`, `ai`, and `payment` modules — every module originally scaffolded is now implemented against its documented, backend-confirmed surface. Implemented in the SDK does not mean available on superso.live: Media and Functions are NOT available there (see the availability notice above).
 
-## Functions candidate (unreleased)
+## Functions (included in 0.8.0, NOT available on superso.live)
 
-The local candidate exposes only application runtime operations. Configure `baseUrl` as `https://api.superso.live/v1` (or an authorized nonproduction URL), `apiKey` from `SUPERSO_API_KEY`, and the current application access token. Existing keys do not automatically gain Functions scopes: invocation/cancellation require the exact `functions:invoke` scope and legacy write permission; status/results require `functions:read-execution` and legacy read permission. Function policy, project ancestry and current application subject still apply.
+Functions are not available on superso.live yet: calls fail until a later platform release. The package exposes only application runtime operations. Configure `baseUrl` as `https://api.superso.live/v1` (or an authorized nonproduction URL), `apiKey` from `SUPERSO_API_KEY`, and the current application access token. Existing keys do not automatically gain Functions scopes: invocation/cancellation require the exact `functions:invoke` scope and legacy write permission; status/results require `functions:read-execution` and legacy read permission. Function policy, project ancestry and current application subject still apply.
 
 ```ts
 const call = await superso.functions.invoke<{hello: string}>(functionId,
@@ -217,11 +217,11 @@ await superso.functions.cancelExecution(accepted.data.execution.id, 'user cancel
 
 `getResult<T>(executionId)` returns a success with output (including null), or a terminal failure with safe error data. HTTP errors remain `SupersoError`; inspect `status` and `backendCode` (`RESULT_NOT_READY` at 409, `RESULT_EXPIRED` at 410). A generic output type expresses the caller's expectation and does not validate application JSON. An aborted HTTP wait does not stop an admitted execution. Reuse the same idempotency key and input after an uncertain transport outcome. The SDK never generates a replacement key or automatically repeats invocation. No runtime language is advertised as qualified by SDK compilation.
 
-These methods are not claimed available in the public package until coordinated release and registry verification.
+These methods are included for future use; not available on superso.live.
 
-## UNRELEASED: infrastructure management from trusted Node tooling
+## Infrastructure management from trusted Node tooling (0.8.0)
 
-**Source-only candidate documentation.** Published `supersosdk@0.7.0` does not provide the management entrypoint below. No next release version is assigned here. Use this section only with the reviewed local candidate and matching candidate Core/dashboard; it is not an instruction to install unpublished methods from npm.
+The `supersosdk/management` entrypoint is new in 0.8.0 (not in 0.7.0). It is for trusted developer tooling only. End-to-end use against superso.live has not yet been verified for this release.
 
 The application still uses its ordinary `Superso` client with `SUPERSO_BASE_URL` and `SUPERSO_API_KEY`. Infrastructure tooling imports `SupersoManagement` from `supersosdk/management` separately. It needs an explicit project and a caller-supplied credential provider returning authorized, short-lived, project-bound management credentials. An application key, app-user token, application-admin role or trusted runtime key is not management authorization. Never embed management credentials in browser/mobile/desktop applications, persist them in generated config, or log provider results. The client refuses browser use; Core enforces authority independently.
 
